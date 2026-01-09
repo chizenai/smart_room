@@ -38,8 +38,8 @@
             <el-option label="全部" value="" />
             <el-option label="待签到" value="0" />
             <el-option label="已签到" value="1" />
-            <el-option label="已取消" value="2" />
-            <el-option label="已完成" value="3" />
+            <el-option label="已结束" value="2" />
+            <el-option label="已取消" value="3" />
             <el-option label="已违约" value="4" />
           </el-select>
           
@@ -76,7 +76,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="createTime" label="预约时间" width="180" />
-          <el-table-column label="操作" width="220" fixed="right">
+          <el-table-column label="操作" width="280" fixed="right">
             <template #default="scope">
               <el-button
                 v-if="scope.row.status === 0"
@@ -109,6 +109,17 @@
               >
                 签退
               </el-button>
+              <el-button
+                v-if="scope.row.status === 2 && !scope.row.reviewed"
+                type="warning"
+                size="small"
+                @click="openReviewDialog(scope.row)"
+              >
+                评价
+              </el-button>
+              <el-tag v-if="scope.row.status === 2 && scope.row.reviewed" type="success" size="small">
+                已评价
+              </el-tag>
             </template>
           </el-table-column>
         </el-table>
@@ -149,6 +160,31 @@
         </div>
       </el-tab-pane>
     </el-tabs>
+    
+    <!-- 评价弹窗 -->
+    <el-dialog v-model="showReviewDialog" title="座位评价" width="500px">
+      <el-form :model="reviewForm" label-width="100px">
+        <el-form-item label="安静程度">
+          <el-rate v-model="reviewForm.quietScore" show-text :texts="['很吵', '较吵', '一般', '较安静', '很安静']" />
+        </el-form-item>
+        <el-form-item label="舒适度">
+          <el-rate v-model="reviewForm.comfortScore" show-text :texts="['很差', '较差', '一般', '较好', '很好']" />
+        </el-form-item>
+        <el-form-item label="光线">
+          <el-rate v-model="reviewForm.lightScore" show-text :texts="['很暗', '较暗', '一般', '较亮', '很亮']" />
+        </el-form-item>
+        <el-form-item label="总体评分">
+          <el-rate v-model="reviewForm.overallScore" show-text :texts="['很差', '较差', '一般', '较好', '很好']" />
+        </el-form-item>
+        <el-form-item label="评价内容">
+          <el-input v-model="reviewForm.comment" type="textarea" :rows="3" placeholder="请输入您的评价（选填）" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showReviewDialog = false">取消</el-button>
+        <el-button type="primary" @click="submitReview">提交评价</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -157,6 +193,7 @@ import { ref, computed, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
 import { getReservationByStudentId, cancelReservation, checkIn, checkin, checkout } from '@/api/reservation';
 import { getRoomList } from '@/api/room';
+import { addReview, checkReviewed } from '@/api/review';
 import { useUserStore } from '@/store/user';
 
 const userStore = useUserStore();
@@ -184,6 +221,18 @@ const dateRange = ref([]);
 // 分页参数
 const currentPage = ref(1);
 const pageSize = ref(10);
+
+// 评价弹窗
+const showReviewDialog = ref(false);
+const reviewForm = ref({
+  reservationId: null,
+  seatId: null,
+  quietScore: 5,
+  comfortScore: 5,
+  lightScore: 5,
+  overallScore: 5,
+  comment: ''
+});
 
 // 计算属性：筛选后的预约记录
 const filteredReservations = computed(() => {
@@ -218,8 +267,8 @@ const getStatusText = (status) => {
   const statusMap = {
     0: '待签到',
     1: '已签到',
-    2: '已取消',
-    3: '已完成',
+    2: '已结束',
+    3: '已取消',
     4: '已违约'
   };
   return statusMap[status] || '未知';
@@ -359,6 +408,33 @@ const handleCheckout = async (id) => {
   }
 };
 
+// 打开评价弹窗
+const openReviewDialog = (reservation) => {
+  reviewForm.value = {
+    reservationId: reservation.id,
+    seatId: reservation.seatId,
+    studentId: userStore.userId,
+    quietScore: 5,
+    comfortScore: 5,
+    lightScore: 5,
+    overallScore: 5,
+    comment: ''
+  };
+  showReviewDialog.value = true;
+};
+
+// 提交评价
+const submitReview = async () => {
+  try {
+    await addReview(reviewForm.value);
+    ElMessage.success('评价成功');
+    showReviewDialog.value = false;
+    fetchReservationRecords();
+  } catch (e) {
+    ElMessage.error(e.message || '评价失败');
+  }
+};
+
 // 获取自习室列表
 const fetchRoomList = async () => {
   try {
@@ -374,14 +450,24 @@ const fetchReservationRecords = async () => {
   loading.value = true;
   try {
     const data = await getReservationByStudentId(userStore.userId);
-    // 为每个预约记录添加自习室名称
-    const recordsWithRoomName = data.map(record => {
+    // 为每个预约记录添加自习室名称和评价状态
+    const recordsWithRoomName = await Promise.all(data.map(async record => {
       const room = roomList.value.find(r => r.id === record.roomId);
+      let reviewed = false;
+      // 只检查已结束的预约是否已评价
+      if (record.status === 2) {
+        try {
+          reviewed = await checkReviewed(record.id);
+        } catch (e) {
+          console.error('检查评价状态失败', e);
+        }
+      }
       return {
         ...record,
-        roomName: room ? room.name : `自习室${record.roomId}`
+        roomName: room ? room.name : `自习室${record.roomId}`,
+        reviewed
       };
-    });
+    }));
     reservationList.value = recordsWithRoomName;
     // 从预约记录中提取违约记录
     violationRecords.value = recordsWithRoomName.filter(item => item.status === 4);

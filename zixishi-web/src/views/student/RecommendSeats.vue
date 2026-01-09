@@ -64,14 +64,7 @@
             </div>
             <div class="recommend-score">
               <span class="score-label">推荐指数：</span>
-              <el-rate
-                v-model="seat.score"
-                disabled
-                :max="100"
-                :precision="0"
-                show-score
-                score-template="{{ value }}分"
-              />
+              <span class="score-value">{{ Math.round(seat.score) }}分</span>
             </div>
           </div>
           <div class="seat-actions">
@@ -497,12 +490,20 @@ onMounted(() => {
 
 .recommend-score {
   margin-top: 12px;
+  display: flex;
+  align-items: center;
 }
 
 .score-label {
   font-size: 14px;
   color: #666;
   margin-right: 8px;
+}
+
+.score-value {
+  font-size: 16px;
+  font-weight: bold;
+  color: #f56c6c;
 }
 
 .seat-actions {

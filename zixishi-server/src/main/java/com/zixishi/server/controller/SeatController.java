@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/seat")
@@ -24,35 +26,96 @@ public class SeatController {
     @Resource
     private ReservationService reservationService;
 
-    // 根据自习室ID获取座位列表
+    // 根据自习室ID获取座位列表（支持按时间段过滤）
     @GetMapping("/list/{roomId}")
-    public R<List<Seat>> getSeatListByRoomId(@PathVariable Long roomId) {
+    public R<List<Map<String, Object>>> getSeatListByRoomId(
+            @PathVariable Long roomId,
+            @RequestParam(required = false) LocalDate date,
+            @RequestParam(required = false) LocalTime startTime,
+            @RequestParam(required = false) LocalTime endTime) {
+        
         List<Seat> seatList = seatService.lambdaQuery()
                 .eq(Seat::getRoomId, roomId)
                 .list();
         
-        // 动态更新座位状态
-        LocalDate today = LocalDate.now();
-        LocalDateTime now = LocalDateTime.now();
+        // 如果没有传日期，默认使用今天
+        LocalDate queryDate = date != null ? date : LocalDate.now();
+        
+        List<Map<String, Object>> result = new java.util.ArrayList<>();
         
         for (Seat seat : seatList) {
-            // 查询该座位当前是否有有效的预约
-            Reservation currentReservation = reservationService.lambdaQuery()
-                    .eq(Reservation::getSeatId, seat.getId())
-                    .eq(Reservation::getReserveDate, today)
-                    .in(Reservation::getStatus, 0, 1) // 待签到或已签到状态
-                    .one();
+            Map<String, Object> seatInfo = new java.util.HashMap<>();
+            seatInfo.put("id", seat.getId());
+            seatInfo.put("roomId", seat.getRoomId());
+            seatInfo.put("seatNo", seat.getSeatNo());
+            seatInfo.put("rowNo", seat.getRowNo());
+            seatInfo.put("colNo", seat.getColNo());
+            seatInfo.put("hasSocket", seat.getHasSocket());
+            seatInfo.put("isWindow", seat.getIsWindow());
+            seatInfo.put("status", seat.getStatus());
+            seatInfo.put("reservationId", null);
+            seatInfo.put("reservedByStudentId", null);
+            seatInfo.put("reservationStartTime", null);
+            seatInfo.put("reservationEndTime", null);
             
-            if (currentReservation != null) {
-                // 该座位有有效的预约，设置为占用状态
-                seat.setStatus(2);
-            } else {
-                // 该座位没有有效的预约，设置为空闲状态
-                seat.setStatus(1);
+            // 如果座位本身是维护中(3)或不可用(4)状态，保持原状态不变
+            if (seat.getStatus() != null && (seat.getStatus() == 3 || seat.getStatus() == 4)) {
+                result.add(seatInfo);
+                continue;
             }
+            
+            // 查询该座位在指定日期是否有有效的预约
+            List<Reservation> reservations = reservationService.lambdaQuery()
+                    .eq(Reservation::getSeatId, seat.getId())
+                    .eq(Reservation::getReserveDate, queryDate)
+                    .in(Reservation::getStatus, 0, 1) // 待签到或已签到状态
+                    .list();
+            
+            if (reservations.isEmpty()) {
+                // 没有任何预约，座位空闲
+                seatInfo.put("status", 0);
+            } else if (startTime != null && endTime != null) {
+                // 如果指定了时间段，检查该时间段是否有冲突
+                Reservation conflictReservation = reservations.stream()
+                        .filter(r -> r.getStartTime().isBefore(endTime) && r.getEndTime().isAfter(startTime))
+                        .findFirst()
+                        .orElse(null);
+                
+                if (conflictReservation != null) {
+                    // 有时间冲突的预约，记录预约信息
+                    seatInfo.put("reservationId", conflictReservation.getId());
+                    seatInfo.put("reservedByStudentId", conflictReservation.getStudentId());
+                    seatInfo.put("reservationStartTime", conflictReservation.getStartTime().toString());
+                    seatInfo.put("reservationEndTime", conflictReservation.getEndTime().toString());
+                    
+                    if (conflictReservation.getStatus() == 1) {
+                        seatInfo.put("status", 2); // 使用中
+                    } else {
+                        seatInfo.put("status", 1); // 已预约
+                    }
+                } else {
+                    // 指定时间段内没有冲突，座位可用
+                    seatInfo.put("status", 0);
+                }
+            } else {
+                // 没有指定时间段，但有预约，根据预约状态设置
+                Reservation latestReservation = reservations.get(0);
+                seatInfo.put("reservationId", latestReservation.getId());
+                seatInfo.put("reservedByStudentId", latestReservation.getStudentId());
+                seatInfo.put("reservationStartTime", latestReservation.getStartTime().toString());
+                seatInfo.put("reservationEndTime", latestReservation.getEndTime().toString());
+                
+                if (latestReservation.getStatus() == 1) {
+                    seatInfo.put("status", 2); // 使用中
+                } else {
+                    seatInfo.put("status", 1); // 已预约
+                }
+            }
+            
+            result.add(seatInfo);
         }
         
-        return R.ok(seatList);
+        return R.ok(result);
     }
 
     // 分页获取座位列表

@@ -9,6 +9,7 @@ import com.zixishi.server.service.ReservationService;
 import com.zixishi.server.service.SeatService;
 import com.zixishi.server.exception.BusinessException;
 import jakarta.annotation.Resource;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -28,54 +29,48 @@ public class ReservationController {
 
     // 创建预约
     @PostMapping
+    @Transactional(rollbackFor = Exception.class)
     public R<Boolean> createReservation(@RequestBody Reservation reservation) {
         // 检查该学生在同一时间段内是否已经有预约
         LocalDate reserveDate = reservation.getReserveDate();
         LocalTime startTime = reservation.getStartTime();
         LocalTime endTime = reservation.getEndTime();
 
-        // 检查1：查询该学生在同一日期是否有未完成的预约
-        Reservation existingReservation = reservationService.lambdaQuery()
+        // 检查0：验证时间有效性（提前检查）
+        if (startTime == null || endTime == null || startTime.compareTo(endTime) >= 0) {
+            return R.error("预约时间无效，结束时间必须晚于开始时间");
+        }
+
+        // 检查1：查询该学生是否有正在进行中的预约（待签到或已签到状态）
+        // 学生可以在一天内预约多次，但必须等上一个预约结束后才能预约下一次
+        Reservation activeReservation = reservationService.lambdaQuery()
                 .eq(Reservation::getStudentId, reservation.getStudentId())
-                .eq(Reservation::getReserveDate, reserveDate)
                 .in(Reservation::getStatus, 0, 1) // 待签到或已签到状态
                 .one();
 
-        if (existingReservation != null) {
-            return R.error("该学生在同一日期已有预约，每天只能预约一次");
+        if (activeReservation != null) {
+            String statusText = activeReservation.getStatus() == 0 ? "待签到" : "使用中";
+            return R.error("您有一个" + statusText + "的预约尚未结束，请先完成或取消当前预约后再预约新座位");
         }
 
         // 检查2：查询该座位在同一日期是否有时间重叠的预约
+        // 正确的时间重叠检查：A.start < B.end AND A.end > B.start
         List<Reservation> overlappingReservations = reservationService.lambdaQuery()
                 .eq(Reservation::getSeatId, reservation.getSeatId())
                 .eq(Reservation::getReserveDate, reserveDate)
                 .in(Reservation::getStatus, 0, 1) // 待签到或已签到状态
-                .and(wrapper -> wrapper
-                        // 新预约的开始时间在已有预约的时间范围内
-                        .or(w -> w.between(Reservation::getStartTime, startTime, endTime))
-                        // 新预约的结束时间在已有预约的时间范围内
-                        .or(w -> w.between(Reservation::getEndTime, startTime, endTime))
-                        // 新预约完全包含已有预约
-                        .or(w -> w.le(Reservation::getStartTime, startTime).ge(Reservation::getEndTime, endTime))
-                )
+                .lt(Reservation::getStartTime, endTime)
+                .gt(Reservation::getEndTime, startTime)
                 .list();
 
         if (!overlappingReservations.isEmpty()) {
             return R.error("该座位在所选时间段内已被预约，请选择其他时间段");
         }
 
-        // 检查3：验证座位是否为空闲状态
+        // 检查3：验证座位是否存在
         Seat seat = seatService.getById(reservation.getSeatId());
         if (seat == null) {
             return R.error("座位不存在");
-        }
-        if (seat.getStatus() != null && seat.getStatus() != 0) {
-            return R.error("该座位已被占用或已预约，无法预约");
-        }
-
-        // 检查4：验证时间有效性
-        if (startTime == null || endTime == null || startTime.compareTo(endTime) >= 0) {
-            return R.error("预约时间无效，结束时间必须晚于开始时间");
         }
 
         // 生成预约编号
@@ -84,60 +79,34 @@ public class ReservationController {
         // 设置预约状态为待签到
         reservation.setStatus(0);
 
-        // 开始事务
-        boolean success = false;
-        try {
-            // 保存预约记录
-            success = reservationService.save(reservation);
-            if (success) {
-                // 更新座位状态为已预约
-                Seat seatUpdate = new Seat();
-                seatUpdate.setId(reservation.getSeatId());
-                seatUpdate.setStatus(1); // 已预约状态
-                seatService.updateById(seatUpdate);
-            }
-        } catch (Exception e) {
-            // 发生异常，回滚事务
-            success = false;
-            return R.error("预约失败：" + e.getMessage());
-        }
+        // 保存预约记录
+        boolean success = reservationService.save(reservation);
+        // 注意：不再直接更新座位状态，因为座位状态是根据预约记录动态计算的
 
         return R.ok(success);
     }
 
     // 取消预约
     @PutMapping("/cancel/{id}")
+    @Transactional(rollbackFor = Exception.class)
     public R<Boolean> cancelReservation(@PathVariable Long id) {
-        // 开始事务
-        boolean success = false;
-        try {
-            // 获取预约记录
-            Reservation reservation = reservationService.getById(id);
-            if (reservation != null) {
-                // 检查预约状态，只有待签到或已签到状态才能取消
-                if (reservation.getStatus() != 0 && reservation.getStatus() != 1) {
-                    return R.error("只能取消待签到或已签到的预约");
-                }
-
-                // 更新预约状态为取消
-                reservation.setStatus(3); // 取消状态
-                reservation.setCancelTime(LocalDateTime.now());
-                success = reservationService.updateById(reservation);
-                if (success) {
-                    // 更新座位状态为空闲（0）
-                    Seat seat = new Seat();
-                    seat.setId(reservation.getSeatId());
-                    seat.setStatus(0); // 空闲状态
-                    seatService.updateById(seat);
-                }
-            } else {
-                return R.error("预约不存在");
-            }
-        } catch (Exception e) {
-            // 发生异常，回滚事务
-            success = false;
-            return R.error("取消预约失败：" + e.getMessage());
+        // 获取预约记录
+        Reservation reservation = reservationService.getById(id);
+        if (reservation == null) {
+            return R.error("预约不存在");
         }
+        
+        // 检查预约状态，只有待签到或已签到状态才能取消
+        if (reservation.getStatus() != 0 && reservation.getStatus() != 1) {
+            return R.error("只能取消待签到或已签到的预约");
+        }
+
+        // 更新预约状态为取消
+        reservation.setStatus(3); // 取消状态
+        reservation.setCancelTime(LocalDateTime.now());
+        boolean success = reservationService.updateById(reservation);
+        // 注意：不再直接更新座位状态，因为座位状态是根据预约记录动态计算的
+        
         return R.ok(success);
     }
 
@@ -167,29 +136,25 @@ public class ReservationController {
 
     // 学生签退
     @PutMapping("/checkout/{id}")
+    @Transactional(rollbackFor = Exception.class)
     public R<Boolean> checkout(@PathVariable Long id) {
-        // 开始事务
-        boolean success = false;
-        try {
-            // 获取预约记录
-            Reservation reservation = reservationService.getById(id);
-            if (reservation != null) {
-                // 更新预约状态为已结束
-                reservation.setStatus(2); // 已结束状态
-                reservation.setCheckoutTime(LocalDateTime.now());
-                success = reservationService.updateById(reservation);
-                if (success) {
-                    // 更新座位状态为可用（0）
-                    Seat seat = new Seat();
-                    seat.setId(reservation.getSeatId());
-                    seat.setStatus(0);
-                    seatService.updateById(seat);
-                }
-            }
-        } catch (Exception e) {
-            // 发生异常，回滚事务
-            success = false;
+        // 获取预约记录
+        Reservation reservation = reservationService.getById(id);
+        if (reservation == null) {
+            return R.error("预约不存在");
         }
+        
+        // 检查预约状态，只有已签到状态才能签退
+        if (reservation.getStatus() != 1) {
+            return R.error("只有已签到的预约才能签退");
+        }
+        
+        // 更新预约状态为已结束
+        reservation.setStatus(2); // 已结束状态
+        reservation.setCheckoutTime(LocalDateTime.now());
+        boolean success = reservationService.updateById(reservation);
+        // 注意：不再直接更新座位状态，因为座位状态是根据预约记录动态计算的
+        
         return R.ok(success);
     }
 

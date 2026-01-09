@@ -202,7 +202,7 @@ public class RecommendServiceImpl implements RecommendService {
         }
         
         // 3. 座位状态（权重：0.2）
-        if (seat.getStatus() != null && seat.getStatus() == 1) {
+        if (seat.getStatus() != null && seat.getStatus() == 0) {
             score += 20.0; // 可用座位加20分
         }
         

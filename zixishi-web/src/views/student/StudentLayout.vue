@@ -3,6 +3,9 @@
     <header class="student-header">
       <h1>校园自习室智能预约与座位推荐系统 - 学生端</h1>
       <div class="user-info">
+        <el-badge :value="unreadCount" :hidden="unreadCount === 0" class="message-badge">
+          <el-button :icon="Bell" circle size="small" @click="goToMessages" />
+        </el-badge>
         <span class="user-name">{{ userStore?.userInfo?.name || '' }}</span>
         <el-button type="danger" size="small" @click="handleLogout">退出登录</el-button>
       </div>
@@ -27,6 +30,19 @@
               <el-icon><Document /></el-icon>
               <span>历史记录</span>
             </el-menu-item>
+            <el-menu-item index="/student/study-stats">
+              <el-icon><TrendCharts /></el-icon>
+              <span>学习统计</span>
+            </el-menu-item>
+            <el-menu-item index="/student/favorites">
+              <el-icon><Star /></el-icon>
+              <span>我的收藏</span>
+            </el-menu-item>
+            <el-menu-item index="/student/messages">
+              <el-icon><Bell /></el-icon>
+              <span>消息中心</span>
+              <el-badge v-if="unreadCount > 0" :value="unreadCount" class="menu-badge" />
+            </el-menu-item>
           </el-menu>
         </nav>
       </aside>
@@ -38,13 +54,32 @@
 </template>
 
 <script setup>
-import { OfficeBuilding, Star, Document } from '@element-plus/icons-vue';
+import { ref, onMounted } from 'vue';
+import { OfficeBuilding, Star, Document, Bell, TrendCharts } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useUserStore } from '@/store/user';
+import { getUnreadCount } from '@/api/notification';
 
 const router = useRouter();
 const userStore = useUserStore();
+const unreadCount = ref(0);
+
+// 获取未读消息数量
+const fetchUnreadCount = async () => {
+  if (!userStore.userId) return;
+  try {
+    const count = await getUnreadCount(userStore.userId);
+    unreadCount.value = count;
+  } catch (e) {
+    console.error('获取未读消息数量失败', e);
+  }
+};
+
+// 跳转到消息中心
+const goToMessages = () => {
+  router.push('/student/messages');
+};
 
 // 退出登录
 const handleLogout = () => {
@@ -52,6 +87,13 @@ const handleLogout = () => {
   ElMessage.success('退出登录成功');
   router.push('/login');
 };
+
+// 定时刷新未读消息数量
+onMounted(() => {
+  fetchUnreadCount();
+  // 每30秒刷新一次
+  setInterval(fetchUnreadCount, 30000);
+});
 </script>
 
 <style scoped>
@@ -81,6 +123,10 @@ const handleLogout = () => {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.message-badge {
+  margin-right: 8px;
 }
 
 .user-name {
@@ -115,6 +161,10 @@ const handleLogout = () => {
 
 .student-menu .el-menu-item.is-active {
   background-color: #409eff;
+}
+
+.menu-badge {
+  margin-left: 8px;
 }
 
 .student-main {

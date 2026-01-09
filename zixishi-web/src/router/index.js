@@ -43,6 +43,24 @@ const routes = [
         name: 'HistoryRecords',
         component: () => import('../views/student/HistoryRecords.vue'),
         meta: { title: '历史记录' }
+      },
+      {
+        path: 'messages',
+        name: 'MessageCenter',
+        component: () => import('../views/student/MessageCenter.vue'),
+        meta: { title: '消息中心' }
+      },
+      {
+        path: 'study-stats',
+        name: 'StudyStats',
+        component: () => import('../views/student/StudyStats.vue'),
+        meta: { title: '学习统计' }
+      },
+      {
+        path: 'favorites',
+        name: 'Favorites',
+        component: () => import('../views/student/Favorites.vue'),
+        meta: { title: '我的收藏' }
       }
     ],
   },
@@ -67,6 +85,24 @@ const routes = [
         name: 'SeatManagement',
         component: () => import('../views/admin/SeatManagement.vue'),
         meta: { title: '座位管理' }
+      },
+      {
+        path: 'dashboard',
+        name: 'Dashboard',
+        component: () => import('../views/admin/Dashboard.vue'),
+        meta: { title: '数据统计' }
+      },
+      {
+        path: 'announcements',
+        name: 'Announcements',
+        component: () => import('../views/admin/Announcements.vue'),
+        meta: { title: '公告管理' }
+      },
+      {
+        path: 'violations',
+        name: 'Violations',
+        component: () => import('../views/admin/Violations.vue'),
+        meta: { title: '违约管理' }
       }
     ],
   },

@@ -23,6 +23,18 @@
               <el-icon><Monitor /></el-icon>
               <span>座位管理</span>
             </el-menu-item>
+            <el-menu-item index="/admin/dashboard">
+              <el-icon><TrendCharts /></el-icon>
+              <span>数据统计</span>
+            </el-menu-item>
+            <el-menu-item index="/admin/announcements">
+              <el-icon><Bell /></el-icon>
+              <span>公告管理</span>
+            </el-menu-item>
+            <el-menu-item index="/admin/violations">
+              <el-icon><Warning /></el-icon>
+              <span>违约管理</span>
+            </el-menu-item>
           </el-menu>
         </nav>
       </aside>
@@ -34,7 +46,7 @@
 </template>
 
 <script setup>
-import { OfficeBuilding, Monitor } from '@element-plus/icons-vue';
+import { OfficeBuilding, Monitor, TrendCharts, Bell, Warning } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useUserStore } from '@/store/user';

@@ -3,6 +3,7 @@ package com.zixishi.server.common;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -13,11 +14,14 @@ import java.util.Map;
 @Component
 public class JwtUtils {
 
-    private static final String SECRET_KEY = "your-secret-key-for-jwt-token-generation-and-validation";
-    private static final long EXPIRATION_TIME = 86400000; // 24小时
+    @Value("${jwt.secret:zixishi-study-room-reservation-system-secret-key-2024}")
+    private String secretKey;
+    
+    @Value("${jwt.expiration:86400000}")
+    private long expirationTime; // 默认24小时
 
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
+        return Keys.hmacShaKeyFor(secretKey.getBytes());
     }
 
     // 生成 JWT 令牌
@@ -30,7 +34,7 @@ public class JwtUtils {
         return Jwts.builder()
                 .claims(claims)
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
+                .expiration(new Date(System.currentTimeMillis() + expirationTime))
                 .signWith(getSigningKey())
                 .compact();
     }
