@@ -28,6 +28,12 @@ public class Student {
     private Integer violationCount;
     private LocalDateTime banStartTime;
     private LocalDateTime banEndTime;
+
+    /**
+     * 信用分，默认100分
+     */
+    private Integer creditScore;
+
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 }

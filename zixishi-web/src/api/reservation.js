@@ -10,7 +10,12 @@ export function cancelReservation(id) {
   return request.put(`/reservation/cancel/${id}`);
 }
 
-// 学生签到
+// 学生签到（新的接口，支持时间检查和身份验证）
+export function checkIn(id, studentId) {
+  return request.post(`/reservation/${id}/check-in?studentId=${studentId}`);
+}
+
+// 学生签到（旧的简单接口，保持兼容性）
 export function checkin(id) {
   return request.put(`/reservation/checkin/${id}`);
 }

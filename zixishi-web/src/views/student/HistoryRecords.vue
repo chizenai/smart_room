@@ -76,7 +76,7 @@
             </template>
           </el-table-column>
           <el-table-column prop="createTime" label="预约时间" width="180" />
-          <el-table-column label="操作" width="180" fixed="right">
+          <el-table-column label="操作" width="220" fixed="right">
             <template #default="scope">
               <el-button
                 v-if="scope.row.status === 0"
@@ -86,14 +86,21 @@
               >
                 取消预约
               </el-button>
-              <el-button
+              <el-tooltip
                 v-if="scope.row.status === 0"
-                type="primary"
-                size="small"
-                @click="handleCheckin(scope.row.id)"
+                :content="getCheckinTooltip(scope.row)"
+                placement="top"
+                :disabled="isCheckinAllowed(scope.row)"
               >
-                签到
-              </el-button>
+                <el-button
+                  :type="isCheckinAllowed(scope.row) ? 'primary' : 'info'"
+                  size="small"
+                  :disabled="!isCheckinAllowed(scope.row)"
+                  @click="handleCheckin(scope.row.id)"
+                >
+                  {{ getCheckinButtonText(scope.row) }}
+                </el-button>
+              </el-tooltip>
               <el-button
                 v-if="scope.row.status === 1"
                 type="success"
@@ -148,7 +155,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import { getReservationByStudentId, cancelReservation, checkin, checkout } from '@/api/reservation';
+import { getReservationByStudentId, cancelReservation, checkIn, checkin, checkout } from '@/api/reservation';
 import { getRoomList } from '@/api/room';
 import { useUserStore } from '@/store/user';
 
@@ -181,12 +188,12 @@ const pageSize = ref(10);
 // 计算属性：筛选后的预约记录
 const filteredReservations = computed(() => {
   let filtered = [...reservationList.value];
-  
+
   // 按状态筛选
   if (reservationStatus.value !== '') {
     filtered = filtered.filter(item => item.status === parseInt(reservationStatus.value));
   }
-  
+
   // 按日期范围筛选
   if (dateRange.value && dateRange.value.length === 2) {
     const [startDate, endDate] = dateRange.value;
@@ -195,7 +202,7 @@ const filteredReservations = computed(() => {
       return reserveDate >= new Date(startDate) && reserveDate <= new Date(endDate);
     });
   }
-  
+
   return filtered;
 });
 
@@ -230,6 +237,76 @@ const getStatusType = (status) => {
   return typeMap[status] || 'info';
 };
 
+// 检查是否在签到时间窗口内
+const isCheckinAllowed = (reservation) => {
+  if (reservation.status !== 0) return false; // 只有待签到状态才能签到
+
+  const now = new Date();
+  const today = now.toDateString();
+  const reservationDate = new Date(reservation.reserveDate).toDateString();
+
+  // 只能签到当天的预约
+  if (today !== reservationDate) return false;
+
+  // 检查时间窗口
+  const currentTime = now.getHours() * 60 + now.getMinutes();
+  const [startHour, startMinute] = reservation.startTime.split(':');
+  const startTime = parseInt(startHour) * 60 + parseInt(startMinute);
+
+  // 允许签到的时间窗口：开始时间前15分钟到开始时间后15分钟
+  return currentTime >= startTime - 15 && currentTime <= startTime + 15;
+};
+
+// 获取签到按钮文本
+const getCheckinButtonText = (reservation) => {
+  if (reservation.status !== 0) return '签到';
+
+  const now = new Date();
+  const today = now.toDateString();
+  const reservationDate = new Date(reservation.reserveDate).toDateString();
+
+  if (today !== reservationDate) {
+    return '非当日预约';
+  }
+
+  const currentTime = now.getHours() * 60 + now.getMinutes();
+  const [startHour, startMinute] = reservation.startTime.split(':');
+  const startTime = parseInt(startHour) * 60 + parseInt(startMinute);
+
+  if (currentTime < startTime - 15) {
+    return '未到签到时间';
+  } else if (currentTime > startTime + 15) {
+    return '签到超时';
+  } else {
+    return '签到';
+  }
+};
+
+// 获取签到按钮提示信息
+const getCheckinTooltip = (reservation) => {
+  if (reservation.status !== 0) return '';
+
+  const now = new Date();
+  const today = now.toDateString();
+  const reservationDate = new Date(reservation.reserveDate).toDateString();
+
+  if (today !== reservationDate) {
+    return '只能签到当天的预约';
+  }
+
+  const currentTime = now.getHours() * 60 + now.getMinutes();
+  const [startHour, startMinute] = reservation.startTime.split(':');
+  const startTime = parseInt(startHour) * 60 + parseInt(startMinute);
+
+  if (currentTime < startTime - 15) {
+    return `请在预约开始时间前15分钟内签到 (${reservation.startTime})`;
+  } else if (currentTime > startTime + 15) {
+    return `已超过签到时间，请在预约开始时间后15分钟内签到 (${reservation.startTime})`;
+  }
+
+  return '';
+};
+
 // 处理筛选条件变化
 const handleFilterChange = () => {
   currentPage.value = 1; // 筛选条件变化时重置到第一页
@@ -258,10 +335,10 @@ const handleCancelReservation = async (id) => {
   }
 };
 
-// 签到
+// 签到（使用新的增强接口）
 const handleCheckin = async (id) => {
   try {
-    await checkin(id);
+    await checkIn(id, userStore.userId);
     ElMessage.success('签到成功');
     // 重新获取预约记录
     fetchReservationRecords();

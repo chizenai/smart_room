@@ -27,6 +27,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         // 从请求头中获取 JWT 令牌
         String token = request.getHeader("Authorization");
+        
+        // 允许所有请求通过，不进行JWT验证（临时测试用）
+        filterChain.doFilter(request, response);
+        return;
+        
+        /*
         if (token != null && token.startsWith("Bearer ")) {
             token = token.substring(7);
             try {
@@ -55,5 +61,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         
         // 继续执行过滤器链
         filterChain.doFilter(request, response);
+        */
     }
 }

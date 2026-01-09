@@ -10,9 +10,11 @@ service.interceptors.request.use(
   (config) => {
     // 从localStorage获取token
     const token = localStorage.getItem('token');
+    console.log('Token from localStorage:', token);
     if (token) {
       // 添加Authorization请求头
       config.headers.Authorization = `Bearer ${token}`;
+      console.log('Authorization header added:', config.headers.Authorization);
     }
     return config;
   },

@@ -45,9 +45,9 @@
           @change="handleFilterChange"
         >
           <el-option label="全部" value="" />
-          <el-option label="空闲" value="1" />
-          <el-option label="占用" value="2" />
-          <el-option label="不可用" value="0" />
+          <el-option label="空闲" value="0" />
+          <el-option label="已预约" value="1" />
+          <el-option label="使用中" value="2" />
         </el-select>
       </div>
     </div>
@@ -64,9 +64,9 @@
             :key="seat.id"
             class="seat-item"
             :class="{
-              'seat-available': seat.status === 1,
+              'seat-available': seat.status === 0,
               'seat-occupied': seat.status === 2,
-              'seat-unavailable': seat.status === 0,
+              'seat-unavailable': seat.status === 1,
               'seat-selected': selectedSeatId === seat.id
             }"
             @click="handleSeatClick(seat)"
@@ -168,9 +168,9 @@ const disabledDate = (time) => {
 // 获取座位状态文本
 const getSeatStatusText = (status) => {
   switch (status) {
-    case 0: return '不可用';
-    case 1: return '空闲';
-    case 2: return '占用';
+    case 0: return '空闲';
+    case 1: return '已预约';
+    case 2: return '使用中';
     default: return '未知';
   }
 };
@@ -187,11 +187,11 @@ const filteredSeats = computed(() => {
 
 // 检查是否可以预约
 const canReserve = computed(() => {
-  return selectedSeat.value && 
-         (selectedSeat.value.status === 1 || selectedSeat.value.status === '1') && 
-         selectedDate.value && 
-         selectedStartTime.value && 
-         selectedEndTime.value && 
+  return selectedSeat.value &&
+         (selectedSeat.value.status === 0 || selectedSeat.value.status === '0') &&
+         selectedDate.value &&
+         selectedStartTime.value &&
+         selectedEndTime.value &&
          selectedStartTime.value < selectedEndTime.value;
 });
 
@@ -207,7 +207,7 @@ const fetchSeatList = async () => {
 
 // 处理座位点击
 const handleSeatClick = (seat) => {
-  if (seat.status === 1) {
+  if (seat.status === 0) {
     selectedSeatId.value = seat.id;
   } else {
     ElMessage.warning('该座位不可预约');
@@ -225,8 +225,8 @@ const handleReserve = async () => {
   try {
     await createReservation({
       studentId: userStore.userId,
-      roomId: roomId.value,
-      seatId: selectedSeat.value.id,
+      roomId: Number(roomId.value),
+      seatId: Number(selectedSeat.value.id),
       reserveDate: selectedDate.value,
       startTime: selectedStartTime.value,
       endTime: selectedEndTime.value

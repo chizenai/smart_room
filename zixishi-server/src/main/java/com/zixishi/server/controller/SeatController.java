@@ -3,11 +3,15 @@ package com.zixishi.server.controller;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.zixishi.server.common.R;
+import com.zixishi.server.entity.Reservation;
 import com.zixishi.server.entity.Seat;
+import com.zixishi.server.service.ReservationService;
 import com.zixishi.server.service.SeatService;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -16,6 +20,9 @@ public class SeatController {
 
     @Resource
     private SeatService seatService;
+    
+    @Resource
+    private ReservationService reservationService;
 
     // 根据自习室ID获取座位列表
     @GetMapping("/list/{roomId}")
@@ -23,6 +30,28 @@ public class SeatController {
         List<Seat> seatList = seatService.lambdaQuery()
                 .eq(Seat::getRoomId, roomId)
                 .list();
+        
+        // 动态更新座位状态
+        LocalDate today = LocalDate.now();
+        LocalDateTime now = LocalDateTime.now();
+        
+        for (Seat seat : seatList) {
+            // 查询该座位当前是否有有效的预约
+            Reservation currentReservation = reservationService.lambdaQuery()
+                    .eq(Reservation::getSeatId, seat.getId())
+                    .eq(Reservation::getReserveDate, today)
+                    .in(Reservation::getStatus, 0, 1) // 待签到或已签到状态
+                    .one();
+            
+            if (currentReservation != null) {
+                // 该座位有有效的预约，设置为占用状态
+                seat.setStatus(2);
+            } else {
+                // 该座位没有有效的预约，设置为空闲状态
+                seat.setStatus(1);
+            }
+        }
+        
         return R.ok(seatList);
     }
 
