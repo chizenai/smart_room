@@ -14,6 +14,9 @@
           <el-button @click="fetchViolations">搜索</el-button>
         </template>
       </el-input>
+      <el-button type="primary" @click="exportViolations" :disabled="violations.length === 0" style="margin-left: 16px;">
+        <el-icon><Download /></el-icon> 导出数据
+      </el-button>
     </div>
     
     <el-table :data="violations" v-loading="loading" style="width: 100%">
@@ -76,6 +79,8 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { ElMessage } from 'element-plus';
+import { Download } from '@element-plus/icons-vue';
+import * as XLSX from 'xlsx';
 import { getViolationPage } from '@/api/violation';
 
 const violations = ref([]);
@@ -116,6 +121,30 @@ const fetchViolations = async () => {
   } finally {
     loading.value = false;
   }
+};
+
+const exportViolations = () => {
+  if (violations.value.length === 0) {
+    ElMessage.warning('没有可导出的数据');
+    return;
+  }
+  
+  const data = violations.value.map(item => ({
+    'ID': item.id,
+    '学生ID': item.studentId,
+    '预约ID': item.reservationId,
+    '违约类型': getTypeText(item.type),
+    '描述': item.description,
+    '扣除信用分': `-${item.deductScore}`,
+    '记录时间': item.createTime
+  }));
+  
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '违约记录');
+  
+  const fileName = `违约管理_${new Date().toISOString().split('T')[0]}.xlsx`;
+  XLSX.writeFile(wb, fileName);
 };
 
 onMounted(() => { fetchViolations(); });

@@ -6,6 +6,9 @@
       <el-button type="primary" @click="handleAdd">
         <el-icon><Plus /></el-icon> 发布公告
       </el-button>
+      <el-button type="primary" @click="exportAnnouncements" :disabled="announcements.length === 0">
+        <el-icon><Download /></el-icon> 导出数据
+      </el-button>
     </div>
     
     <el-table :data="announcements" v-loading="loading" style="width: 100%">
@@ -103,7 +106,8 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Plus } from '@element-plus/icons-vue';
+import { Plus, Download } from '@element-plus/icons-vue';
+import * as XLSX from 'xlsx';
 import { getAnnouncementPage, createAnnouncement, updateAnnouncement, deleteAnnouncement, notifyRoomStudents } from '@/api/announcement';
 import { getRoomList } from '@/api/room';
 
@@ -216,6 +220,28 @@ const handleSendNotify = async () => {
   } finally {
     notifySending.value = false;
   }
+};
+
+const exportAnnouncements = () => {
+  if (announcements.value.length === 0) {
+    ElMessage.warning('没有可导出的数据');
+    return;
+  }
+  
+  const data = announcements.value.map(item => ({
+    'ID': item.id,
+    '标题': item.title,
+    '类型': getTypeText(item.type),
+    '状态': item.isActive ? '有效' : '无效',
+    '发布时间': item.createTime
+  }));
+  
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '公告列表');
+  
+  const fileName = `公告管理_${new Date().toISOString().split('T')[0]}.xlsx`;
+  XLSX.writeFile(wb, fileName);
 };
 
 onMounted(() => {

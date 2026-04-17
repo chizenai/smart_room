@@ -2,6 +2,12 @@
   <div class="dashboard-page">
     <h2 class="page-title">数据统计面板</h2>
     
+    <div class="operation-bar">
+      <el-button type="primary" @click="exportDashboardData">
+        <el-icon><Download /></el-icon> 导出数据
+      </el-button>
+    </div>
+    
     <!-- 概览卡片 -->
     <div class="overview-cards">
       <el-card class="overview-card clickable" @click="showDetail('reservations')">
@@ -107,7 +113,12 @@
     <!-- 自习室使用率排行 -->
     <el-card class="ranking-card">
       <template #header>
-        <span>自习室使用率排行</span>
+        <div class="card-header-with-btn">
+          <span>自习室使用率排行</span>
+          <el-button type="primary" size="small" @click="exportRoomUsage">
+            <el-icon><Download /></el-icon> 导出
+          </el-button>
+        </div>
       </template>
       <el-table :data="roomUsage" style="width: 100%">
         <el-table-column type="index" label="排名" width="80" />
@@ -127,6 +138,12 @@
 
     <!-- 详情弹窗 -->
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="700px">
+      <template #footer>
+        <el-button @click="dialogVisible = false">关闭</el-button>
+        <el-button type="primary" @click="exportDetailData" :disabled="detailList.length === 0">
+          <el-icon><Download /></el-icon> 导出当前数据
+        </el-button>
+      </template>
       <!-- 今日预约列表（带分页） -->
       <template v-if="detailType === 'reservations'">
         <el-table :data="paginatedList" max-height="350">
@@ -183,7 +200,8 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { Tickets, Check, Position, TrendCharts } from '@element-plus/icons-vue';
+import { Tickets, Check, Position, TrendCharts, Download } from '@element-plus/icons-vue';
+import * as XLSX from 'xlsx';
 import { 
   getOverview, getDailyTrend, getHourlyDistribution, getRoomUsage,
   getTodayReservations, getTodayCheckins, getInUseSeats 
@@ -278,12 +296,118 @@ const getStatusText = (status) => {
   return texts[status] || '未知';
 };
 
+const exportDashboardData = () => {
+  const wb = XLSX.utils.book_new();
+  
+  const overviewData = [
+    ['数据统计面板概览'],
+    ['今日预约', overview.value.todayReservations || 0],
+    ['今日签到', overview.value.todayCheckins || 0],
+    ['使用中座位', `${overview.value.inUseSeats || 0} / ${overview.value.totalSeats || 0}`],
+    ['座位使用率', `${overview.value.usageRate || 0}%`],
+    [''],
+    ['近7天预约趋势'],
+    ['日期', '预约次数'],
+    ...dailyTrend.value.map(item => [item.date, item.count]),
+    [''],
+    ['今日时段分布'],
+    ['时段', '人数'],
+    ...hourlyDistribution.value.map(item => [item.hour, item.count])
+  ];
+  
+  const ws1 = XLSX.utils.aoa_to_sheet(overviewData);
+  XLSX.utils.book_append_sheet(wb, ws1, '概览数据');
+  
+  if (roomUsage.value.length > 0) {
+    const roomUsageData = roomUsage.value.map((item, index) => ({
+      '排名': index + 1,
+      '自习室名称': item.roomName,
+      '预约数': item.reservationCount,
+      '总座位数': item.totalSeats,
+      '使用率': `${item.usageRate}%`
+    }));
+    const ws2 = XLSX.utils.json_to_sheet(roomUsageData);
+    XLSX.utils.book_append_sheet(wb, ws2, '自习室使用率排行');
+  }
+  
+  const fileName = `数据统计面板_${new Date().toISOString().split('T')[0]}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+};
+
+const exportRoomUsage = () => {
+  if (roomUsage.value.length === 0) {
+    return;
+  }
+  
+  const data = roomUsage.value.map((item, index) => ({
+    '排名': index + 1,
+    '自习室名称': item.roomName,
+    '预约数': item.reservationCount,
+    '总座位数': item.totalSeats,
+    '使用率': `${item.usageRate}%`
+  }));
+  
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '自习室使用率排行');
+  
+  const fileName = `自习室使用率排行_${new Date().toISOString().split('T')[0]}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+};
+
+const exportDetailData = () => {
+  if (detailList.value.length === 0) {
+    return;
+  }
+  
+  let data = [];
+  let sheetName = '';
+  
+  if (detailType.value === 'reservations') {
+    data = detailList.value.map(item => ({
+      '自习室': item.roomName,
+      '座位': item.seatNo,
+      '学生姓名': item.studentName,
+      '时间段': item.timeRange,
+      '状态': getStatusText(item.status)
+    }));
+    sheetName = '今日预约详情';
+  } else if (detailType.value === 'checkins') {
+    data = detailList.value.map(item => ({
+      '自习室': item.roomName,
+      '座位': item.seatNo,
+      '学生姓名': item.studentName,
+      '预约时段': item.timeRange,
+      '签到时间': item.checkinTime
+    }));
+    sheetName = '今日签到详情';
+  } else if (detailType.value === 'inuse') {
+    data = detailList.value.map(item => ({
+      '自习室': item.roomName,
+      '座位': item.seatNo,
+      '学生姓名': item.studentName,
+      '使用时段': `${item.startTime} - ${item.endTime}`,
+      '签到时间': item.checkinTime
+    }));
+    sheetName = '使用中座位详情';
+  }
+  
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  
+  const fileName = `${sheetName}_${new Date().toISOString().split('T')[0]}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+};
+
 onMounted(() => { fetchData(); });
 </script>
 
 <style scoped>
 .dashboard-page { padding: 20px; }
 .page-title { font-size: 24px; font-weight: 600; margin-bottom: 20px; }
+.operation-bar { margin-bottom: 16px; }
+.card-header-with-btn { display: flex; justify-content: space-between; align-items: center; }
 
 .overview-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
 .overview-card { border-radius: 12px; }
