@@ -430,7 +430,7 @@ const fetchHeatmapData = async () => {
   }
 };
 
-// 初始化热力图
+// 初始化折线图
 const initHeatmapChart = () => {
   const chartDom = heatmapChart.value;
   
@@ -443,11 +443,10 @@ const initHeatmapChart = () => {
   // 检查DOM元素是否有正确的尺寸
   const domWidth = chartDom.clientWidth;
   const domHeight = chartDom.clientHeight;
-  console.log('热力图DOM尺寸:', domWidth, 'x', domHeight);
+  console.log('折线图DOM尺寸:', domWidth, 'x', domHeight);
   
   if (domWidth === 0 || domHeight === 0) {
-    console.warn('热力图DOM尺寸为0，尝试延迟初始化');
-    // 延迟一点时间再试
+    console.warn('折线图DOM尺寸为0，尝试延迟初始化');
     setTimeout(() => {
       if (heatmapInstance.value) {
         heatmapInstance.value.resize();
@@ -460,13 +459,11 @@ const initHeatmapChart = () => {
   if (chart) {
     console.log('复用已存在的ECharts实例');
   } else {
-    // 先dispose旧实例（如果有）
     if (heatmapInstance.value) {
       console.log('Dispose旧的ECharts实例');
       heatmapInstance.value.dispose();
     }
     
-    // 创建新实例
     console.log('创建新的ECharts实例');
     chart = echarts.init(chartDom);
     heatmapInstance.value = chart;
@@ -477,96 +474,222 @@ const initHeatmapChart = () => {
     ? heatmapData.value 
     : generateMockHeatmapData();
   
-  console.log('热力图数据:', chartData);
+  console.log('折线图数据:', chartData);
   
   const { timeSlots, rooms, data } = chartData;
   
   // 计算高峰时段
   calculatePeakHours(data, timeSlots);
   
+  // 定义颜色方案（使用高对比度、美观的颜色）
+  const colorPalette = [
+    '#409eff',  // 蓝色
+    '#67c23a',  // 绿色
+    '#e6a23c',  // 橙色
+    '#909399',  // 灰色
+    '#f56c6c',  // 红色
+    '#722ed1',  // 紫色
+    '#13c2c2',  // 青色
+    '#eb2f96',  // 粉色
+  ];
+  
+  // 组织数据：为每个自习室创建一个series
+  const seriesData = {};
+  rooms.forEach((room, roomIndex) => {
+    seriesData[roomIndex] = [];
+  });
+  
+  data.forEach(item => {
+    const timeIndex = item[0];
+    const roomIndex = item[1];
+    const usageRate = item[2];
+    if (seriesData[roomIndex]) {
+      seriesData[roomIndex].push({
+        timeIndex,
+        usageRate
+      });
+    }
+  });
+  
+  // 创建series数组
+  const series = rooms.map((room, roomIndex) => {
+    // 按时间顺序排列数据
+    const sortedData = seriesData[roomIndex] || [];
+    sortedData.sort((a, b) => a.timeIndex - b.timeIndex);
+    
+    // 确保每个时间点都有数据
+    const completeData = [];
+    for (let i = 0; i < timeSlots.length; i++) {
+      const found = sortedData.find(d => d.timeIndex === i);
+      completeData.push(found ? found.usageRate : 0);
+    }
+    
+    return {
+      name: room,
+      type: 'line',
+      smooth: true,  // 平滑曲线
+      symbol: 'circle',
+      symbolSize: 8,
+      lineStyle: {
+        width: 3,
+        color: colorPalette[roomIndex % colorPalette.length]
+      },
+      itemStyle: {
+        color: colorPalette[roomIndex % colorPalette.length],
+        borderWidth: 2,
+        borderColor: '#fff'
+      },
+      areaStyle: {
+        color: {
+          type: 'linear',
+          x: 0,
+          y: 0,
+          x2: 0,
+          y2: 1,
+          colorStops: [{
+            offset: 0,
+            color: colorPalette[roomIndex % colorPalette.length] + '40'  // 25%透明度
+          }, {
+            offset: 1,
+            color: colorPalette[roomIndex % colorPalette.length] + '05'  // 2%透明度
+          }]
+        }
+      },
+      emphasis: {
+        focus: 'series',  // 高亮当前系列
+        lineStyle: {
+          width: 5
+        },
+        itemStyle: {
+          symbolSize: 12
+        }
+      },
+      data: completeData
+    };
+  });
+  
   const option = {
     tooltip: {
-      position: 'top',
+      trigger: 'axis',
+      axisPointer: {
+        type: 'cross',
+        label: {
+          backgroundColor: '#6a7985'
+        }
+      },
       formatter: function (params) {
-        return `${rooms[params.data[1]]}<br/>${timeSlots[params.data[0]]}<br/>使用率: ${params.data[2]}%`;
+        if (!params || params.length === 0) return '';
+        
+        let result = `<div style="font-weight: bold; margin-bottom: 8px;">${timeSlots[params[0].axisValue] || params[0].name}</div>`;
+        
+        params.forEach(param => {
+          const value = param.value;
+          let statusText = '';
+          let statusColor = '';
+          
+          if (value < 30) {
+            statusText = '空闲';
+            statusColor = '#67c23a';
+          } else if (value < 60) {
+            statusText = '适中';
+            statusColor = '#e6a23c';
+          } else {
+            statusText = '繁忙';
+            statusColor = '#f56c6c';
+          }
+          
+          result += `<div style="display: flex; justify-content: space-between; align-items: center; margin: 4px 0;">
+            <span style="display: flex; align-items: center;">
+              <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${param.color}; margin-right: 8px;"></span>
+              ${param.seriesName}
+            </span>
+            <span style="font-weight: bold; margin-left: 20px;">${value}%</span>
+            <span style="background: ${statusColor}; color: #fff; padding: 2px 8px; border-radius: 4px; margin-left: 12px; font-size: 12px;">${statusText}</span>
+          </div>`;
+        });
+        
+        return result;
       }
     },
+    legend: {
+      data: rooms,
+      type: 'scroll',
+      top: 10,
+      left: 'center',
+      itemWidth: 12,
+      itemHeight: 12,
+      textStyle: {
+        fontSize: 12,
+        color: '#606266'
+      },
+      selectedMode: true,  // 支持点击图例切换显示
+    },
     grid: {
-      left: '15%',
-      right: '10%',
-      top: '10%',
-      bottom: '25%',
+      left: '3%',
+      right: '4%',
+      top: 80,
+      bottom: '15%',
       containLabel: true
     },
     xAxis: {
       type: 'category',
+      boundaryGap: false,
       data: timeSlots,
-      splitArea: {
-        show: true
-      },
       axisLabel: {
         rotate: 45,
-        fontSize: 10,
-        interval: 0
+        fontSize: 11,
+        color: '#909399',
+        interval: Math.floor(timeSlots.length / 8)  // 避免标签过于拥挤
+      },
+      axisLine: {
+        lineStyle: {
+          color: '#dcdfe6'
+        }
+      },
+      splitLine: {
+        show: false
       }
     },
     yAxis: {
-      type: 'category',
-      data: rooms,
-      splitArea: {
-        show: true
-      },
-      axisLabel: {
+      type: 'value',
+      name: '使用率(%)',
+      nameTextStyle: {
+        color: '#909399',
         fontSize: 12
-      }
-    },
-    visualMap: {
+      },
       min: 0,
       max: 100,
-      calculable: true,
-      orient: 'horizontal',
-      left: 'center',
-      bottom: '5%',
-      inRange: {
-        color: ['#67c23a', '#e6a23c', '#f56c6c']
+      axisLabel: {
+        formatter: '{value}%',
+        fontSize: 11,
+        color: '#909399'
       },
-      text: ['繁忙(100%)', '空闲(0%)'],
-      textStyle: {
-        color: '#606266',
-        fontSize: 12
+      axisLine: {
+        lineStyle: {
+          color: '#dcdfe6'
+        }
       },
-      itemWidth: 20,
-      itemHeight: 140
-    },
-    series: [
-      {
-        name: '座位使用率',
-        type: 'heatmap',
-        data: data,
-        label: {
-          show: false
-        },
-        emphasis: {
-          itemStyle: {
-            shadowBlur: 10,
-            shadowColor: 'rgba(0, 0, 0, 0.5)'
-          }
-        },
-        itemStyle: {
-          borderColor: '#fff',
-          borderWidth: 1
+      splitLine: {
+        lineStyle: {
+          color: '#f4f4f5',
+          type: 'dashed'
         }
       }
-    ]
+    },
+    series: series,
+    // 添加标记区域显示繁忙阈值
+    markArea: {
+      silent: true
+    }
   };
   
-  console.log('设置ECharts选项');
+  console.log('设置ECharts折线图选项');
   chart.setOption(option, true);
   
   // 手动触发resize以确保正确渲染
   chart.resize();
   
-  console.log('热力图初始化完成');
+  console.log('折线图初始化完成');
 };
 
 // 计算高峰时段
