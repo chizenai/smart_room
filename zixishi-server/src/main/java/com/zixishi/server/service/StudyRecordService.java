@@ -8,4 +8,5 @@ import java.util.Map;
 public interface StudyRecordService extends IService<StudyRecord> {
     Map<String, Object> getStudyStats(Long studentId, String startDate, String endDate);
     List<Map<String, Object>> getDailyStudyRecords(Long studentId, String startDate, String endDate);
+    List<Map<String, Object>> getStudyRanking(String startDate, String endDate, Integer limit);
 }

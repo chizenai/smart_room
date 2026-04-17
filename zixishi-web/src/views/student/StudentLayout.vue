@@ -34,6 +34,10 @@
               <el-icon><TrendCharts /></el-icon>
               <span>学习统计</span>
             </el-menu-item>
+            <el-menu-item index="/student/study-ranking">
+              <el-icon><Trophy /></el-icon>
+              <span>学习排行榜</span>
+            </el-menu-item>
             <el-menu-item index="/student/favorites">
               <el-icon><Star /></el-icon>
               <span>我的收藏</span>
@@ -55,7 +59,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
-import { OfficeBuilding, Star, Document, Bell, TrendCharts } from '@element-plus/icons-vue';
+import { OfficeBuilding, Star, Document, Bell, TrendCharts, Trophy } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useUserStore } from '@/store/user';
