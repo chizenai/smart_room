@@ -65,17 +65,11 @@ public class StudyRecordController {
 
     // 获取学习排行榜
     @GetMapping("/ranking")
-    public R<List<StudyRecord>> getStudyRanking(
+    public R<List<Map<String, Object>>> getStudyRanking(
             @RequestParam String startDate,
             @RequestParam String endDate,
-            @RequestParam(defaultValue = "10") Integer limit) {
-        // 简化实现，实际应该关联学生表获取姓名
-        List<StudyRecord> ranking = studyRecordService.lambdaQuery()
-                .ge(StudyRecord::getStudyDate, LocalDate.parse(startDate))
-                .le(StudyRecord::getStudyDate, LocalDate.parse(endDate))
-                .orderByDesc(StudyRecord::getTotalMinutes)
-                .last("LIMIT " + limit)
-                .list();
+            @RequestParam(defaultValue = "50") Integer limit) {
+        List<Map<String, Object>> ranking = studyRecordService.getStudyRanking(startDate, endDate, limit);
         return R.ok(ranking);
     }
 }

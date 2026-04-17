@@ -20,4 +20,9 @@ public class StudyRecordServiceImpl extends ServiceImpl<StudyRecordMapper, Study
     public List<Map<String, Object>> getDailyStudyRecords(Long studentId, String startDate, String endDate) {
         return baseMapper.getDailyStudyRecords(studentId, startDate, endDate);
     }
+
+    @Override
+    public List<Map<String, Object>> getStudyRanking(String startDate, String endDate, Integer limit) {
+        return baseMapper.getStudyRanking(startDate, endDate, limit);
+    }
 }

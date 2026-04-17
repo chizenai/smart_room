@@ -20,4 +20,17 @@ public interface StudyRecordMapper extends BaseMapper<StudyRecord> {
             "AND study_date >= #{startDate} AND study_date <= #{endDate} " +
             "ORDER BY study_date")
     List<Map<String, Object>> getDailyStudyRecords(Long studentId, String startDate, String endDate);
+
+    @Select("SELECT " +
+            "  sr.student_id as studentId, " +
+            "  s.name, " +
+            "  SUM(sr.total_minutes) as totalMinutes, " +
+            "  COUNT(*) as studyDays " +
+            "FROM study_record sr " +
+            "INNER JOIN student s ON sr.student_id = s.id " +
+            "WHERE sr.study_date >= #{startDate} AND sr.study_date <= #{endDate} " +
+            "GROUP BY sr.student_id, s.name " +
+            "ORDER BY totalMinutes DESC " +
+            "LIMIT #{limit}")
+    List<Map<String, Object>> getStudyRanking(String startDate, String endDate, Integer limit);
 }
