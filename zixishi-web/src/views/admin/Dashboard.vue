@@ -313,6 +313,13 @@ const heatmapData = ref([]);
 const peakHours = ref([]);
 const loadingHeatmap = ref(false);
 
+// resize事件处理函数引用
+const handleResize = () => {
+  if (heatmapInstance.value) {
+    heatmapInstance.value.resize();
+  }
+};
+
 // 分页后的列表
 const paginatedList = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value;
@@ -425,14 +432,53 @@ const fetchHeatmapData = async () => {
 
 // 初始化热力图
 const initHeatmapChart = () => {
-  if (!heatmapChart.value) {
-    if (heatmapInstance.value) {
-      heatmapInstance.value.dispose();
-    }
-    heatmapInstance.value = echarts.init(heatmapChart.value);
+  const chartDom = heatmapChart.value;
+  
+  // 防御性编程：确保DOM元素存在
+  if (!chartDom) {
+    console.warn('热力图DOM元素不存在，跳过初始化');
+    return;
   }
   
-  const chartData = heatmapData.value || generateMockHeatmapData();
+  // 检查DOM元素是否有正确的尺寸
+  const domWidth = chartDom.clientWidth;
+  const domHeight = chartDom.clientHeight;
+  console.log('热力图DOM尺寸:', domWidth, 'x', domHeight);
+  
+  if (domWidth === 0 || domHeight === 0) {
+    console.warn('热力图DOM尺寸为0，尝试延迟初始化');
+    // 延迟一点时间再试
+    setTimeout(() => {
+      if (heatmapInstance.value) {
+        heatmapInstance.value.resize();
+      }
+    }, 100);
+  }
+  
+  // 检查是否已有实例，如果有则复用或dispose
+  let chart = echarts.getInstanceByDom(chartDom);
+  if (chart) {
+    console.log('复用已存在的ECharts实例');
+  } else {
+    // 先dispose旧实例（如果有）
+    if (heatmapInstance.value) {
+      console.log('Dispose旧的ECharts实例');
+      heatmapInstance.value.dispose();
+    }
+    
+    // 创建新实例
+    console.log('创建新的ECharts实例');
+    chart = echarts.init(chartDom);
+    heatmapInstance.value = chart;
+  }
+  
+  // 确保使用模拟数据
+  const chartData = heatmapData.value && heatmapData.value.data && heatmapData.value.data.length > 0 
+    ? heatmapData.value 
+    : generateMockHeatmapData();
+  
+  console.log('热力图数据:', chartData);
+  
   const { timeSlots, rooms, data } = chartData;
   
   // 计算高峰时段
@@ -446,8 +492,11 @@ const initHeatmapChart = () => {
       }
     },
     grid: {
-      height: '50%',
-      top: '10%'
+      left: '15%',
+      right: '10%',
+      top: '10%',
+      bottom: '25%',
+      containLabel: true
     },
     xAxis: {
       type: 'category',
@@ -457,7 +506,8 @@ const initHeatmapChart = () => {
       },
       axisLabel: {
         rotate: 45,
-        fontSize: 10
+        fontSize: 10,
+        interval: 0
       }
     },
     yAxis: {
@@ -465,6 +515,9 @@ const initHeatmapChart = () => {
       data: rooms,
       splitArea: {
         show: true
+      },
+      axisLabel: {
+        fontSize: 12
       }
     },
     visualMap: {
@@ -477,10 +530,13 @@ const initHeatmapChart = () => {
       inRange: {
         color: ['#67c23a', '#e6a23c', '#f56c6c']
       },
-      text: ['繁忙', '空闲'],
+      text: ['繁忙(100%)', '空闲(0%)'],
       textStyle: {
-        color: '#606266'
-      }
+        color: '#606266',
+        fontSize: 12
+      },
+      itemWidth: 20,
+      itemHeight: 140
     },
     series: [
       {
@@ -495,17 +551,22 @@ const initHeatmapChart = () => {
             shadowBlur: 10,
             shadowColor: 'rgba(0, 0, 0, 0.5)'
           }
+        },
+        itemStyle: {
+          borderColor: '#fff',
+          borderWidth: 1
         }
       }
     ]
   };
   
-  heatmapInstance.value.setOption(option);
+  console.log('设置ECharts选项');
+  chart.setOption(option, true);
   
-  // 窗口大小改变时重新渲染
-  window.addEventListener('resize', () => {
-    heatmapInstance.value.resize();
-  });
+  // 手动触发resize以确保正确渲染
+  chart.resize();
+  
+  console.log('热力图初始化完成');
 };
 
 // 计算高峰时段
@@ -770,12 +831,44 @@ watch([selectedDate, selectedRoomId], () => {
 onMounted(async () => { 
   fetchData(); 
   await fetchRoomList();
-  fetchHeatmapData();
+  
+  // 先确保roomList有数据（模拟数据）
+  if (roomList.value.length === 0) {
+    console.log('使用模拟自习室数据');
+    roomList.value = [
+      { id: 1, name: '一楼自习室A区' },
+      { id: 2, name: '一楼自习室B区' },
+      { id: 3, name: '二楼自习室A区' },
+      { id: 4, name: '二楼自习室B区' },
+      { id: 5, name: '三楼自习室' }
+    ];
+    selectedRoomId.value = 1;
+  }
+  
+  // 添加resize事件监听
+  window.addEventListener('resize', handleResize);
+  
+  // 延迟一点时间确保DOM完全渲染
+  nextTick(() => {
+    fetchHeatmapData();
+    
+    // 再次延迟确保DOM尺寸正确
+    setTimeout(() => {
+      if (heatmapInstance.value) {
+        heatmapInstance.value.resize();
+      }
+    }, 200);
+  });
 });
 
 onUnmounted(() => {
+  // 移除resize事件监听
+  window.removeEventListener('resize', handleResize);
+  
+  // 销毁ECharts实例
   if (heatmapInstance.value) {
     heatmapInstance.value.dispose();
+    heatmapInstance.value = null;
   }
 });
 </script>
