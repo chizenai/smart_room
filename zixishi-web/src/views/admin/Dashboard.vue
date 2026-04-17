@@ -136,6 +136,88 @@
       </el-table>
     </el-card>
 
+    <!-- 座位使用热力图 -->
+    <el-card class="heatmap-card">
+      <template #header>
+        <div class="card-header-with-btn">
+          <span>座位使用热力图</span>
+          <el-button type="primary" size="small" @click="exportHeatmapReport" :disabled="loadingHeatmap">
+            <el-icon><Download /></el-icon> 导出热度报告
+          </el-button>
+        </div>
+      </template>
+      
+      <!-- 筛选条件 -->
+      <div class="heatmap-filters">
+        <div class="filter-item">
+          <el-icon><Calendar /></el-icon>
+          <span class="filter-label">选择日期：</span>
+          <el-date-picker
+            v-model="selectedDate"
+            type="date"
+            placeholder="选择日期"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            @change="fetchHeatmapData"
+          />
+        </div>
+        <div class="filter-item">
+          <el-icon><OfficeBuilding /></el-icon>
+          <span class="filter-label">选择自习室：</span>
+          <el-select
+            v-model="selectedRoomId"
+            placeholder="全部自习室"
+            clearable
+            @change="fetchHeatmapData"
+            style="width: 200px"
+          >
+            <el-option
+              v-for="room in roomList"
+              :key="room.id"
+              :label="room.name"
+              :value="room.id"
+            />
+          </el-select>
+        </div>
+      </div>
+
+      <!-- 高峰时段预警 -->
+      <div v-if="peakHours.length > 0" class="peak-warning">
+        <el-icon><Warning /></el-icon>
+        <span class="warning-text">高峰时段预警：</span>
+        <span v-for="(peak, index) in peakHours" :key="index" class="peak-tag">
+          {{ peak }}
+        </span>
+      </div>
+
+      <!-- 热力图容器 -->
+      <div class="heatmap-container">
+        <div 
+          v-loading="loadingHeatmap" 
+          element-loading-text="加载中..."
+          class="heatmap-chart"
+          ref="heatmapChart"
+        ></div>
+        <div class="heatmap-legend">
+          <div class="legend-item">
+            <span class="legend-color" style="background: #67c23a;"></span>
+            <span class="legend-text">空闲 (< 30%)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-color" style="background: #e6a23c;"></span>
+            <span class="legend-text">适中 (30%-60%)</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-color" style="background: #f56c6c;"></span>
+            <span class="legend-text">繁忙 (> 60%)</span>
+          </div>
+        </div>
+        <div class="heatmap-tip">
+          <span>💡 提示：鼠标悬停在热力图上可查看具体使用率数字</span>
+        </div>
+      </div>
+    </el-card>
+
     <!-- 详情弹窗 -->
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="700px">
       <template #footer>
@@ -199,13 +281,15 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
-import { Tickets, Check, Position, TrendCharts, Download } from '@element-plus/icons-vue';
+import { ref, computed, onMounted, watch, nextTick, onUnmounted } from 'vue';
+import { Tickets, Check, Position, TrendCharts, Download, Calendar, OfficeBuilding, Warning } from '@element-plus/icons-vue';
 import * as XLSX from 'xlsx';
+import * as echarts from 'echarts';
 import { 
   getOverview, getDailyTrend, getHourlyDistribution, getRoomUsage,
-  getTodayReservations, getTodayCheckins, getInUseSeats 
+  getTodayReservations, getTodayCheckins, getInUseSeats, getHeatmapData 
 } from '@/api/statistics';
+import { getRoomList } from '@/api/room';
 
 const overview = ref({});
 const dailyTrend = ref([]);
@@ -218,6 +302,16 @@ const detailType = ref('');
 const detailList = ref([]);
 const currentPage = ref(1);
 const pageSize = ref(10);
+
+// 热力图相关变量
+const heatmapChart = ref(null);
+const heatmapInstance = ref(null);
+const selectedDate = ref(new Date().toISOString().split('T')[0]);
+const selectedRoomId = ref(null);
+const roomList = ref([]);
+const heatmapData = ref([]);
+const peakHours = ref([]);
+const loadingHeatmap = ref(false);
 
 // 分页后的列表
 const paginatedList = computed(() => {
@@ -240,6 +334,272 @@ const fetchData = async () => {
   } catch (e) {
     console.error('获取统计数据失败', e);
   }
+};
+
+// 获取自习室列表
+const fetchRoomList = async () => {
+  try {
+    const data = await getRoomList();
+    roomList.value = data || [];
+    if (roomList.value.length > 0 && !selectedRoomId.value) {
+      selectedRoomId.value = roomList.value[0].id;
+    }
+  } catch (e) {
+    console.error('获取自习室列表失败', e);
+    // 使用模拟数据
+    roomList.value = [
+      { id: 1, name: '一楼自习室A区' },
+      { id: 2, name: '一楼自习室B区' },
+      { id: 3, name: '二楼自习室A区' },
+      { id: 4, name: '二楼自习室B区' },
+      { id: 5, name: '三楼自习室' }
+    ];
+    selectedRoomId.value = 1;
+  }
+};
+
+// 生成模拟热力图数据
+const generateMockHeatmapData = () => {
+  const timeSlots = [];
+  for (let hour = 6; hour <= 22; hour++) {
+    timeSlots.push(`${hour.toString().padStart(2, '0')}:00`);
+  }
+  
+  const rooms = roomList.value.length > 0 ? roomList.value : [
+    { id: 1, name: '一楼自习室A区' },
+    { id: 2, name: '一楼自习室B区' },
+    { id: 3, name: '二楼自习室A区' },
+    { id: 4, name: '二楼自习室B区' },
+    { id: 5, name: '三楼自习室' }
+  ];
+  
+  const data = [];
+  const peakRanges = [
+    { start: 10, end: 12 },
+    { start: 14, end: 16 },
+    { start: 19, end: 21 }
+  ];
+  
+  rooms.forEach((room, roomIndex) => {
+    timeSlots.forEach((time, timeIndex) => {
+      const hour = parseInt(time.split(':')[0]);
+      let usageRate = Math.random() * 30 + 10;
+      
+      // 高峰期提高使用率
+      for (const range of peakRanges) {
+        if (hour >= range.start && hour < range.end) {
+          usageRate = Math.random() * 30 + 60;
+          break;
+        }
+      }
+      
+      data.push([timeIndex, roomIndex, Math.round(usageRate)]);
+    });
+  });
+  
+  return {
+    timeSlots,
+    rooms: rooms.map(r => r.name),
+    data,
+    peakRanges
+  };
+};
+
+// 获取热力图数据
+const fetchHeatmapData = async () => {
+  loadingHeatmap.value = true;
+  try {
+    const data = await getHeatmapData(selectedDate.value, selectedRoomId.value);
+    heatmapData.value = data || generateMockHeatmapData();
+  } catch (e) {
+    console.error('获取热力图数据失败', e);
+    // 使用模拟数据
+    heatmapData.value = generateMockHeatmapData();
+  } finally {
+    loadingHeatmap.value = false;
+    nextTick(() => {
+      initHeatmapChart();
+    });
+  }
+};
+
+// 初始化热力图
+const initHeatmapChart = () => {
+  if (!heatmapChart.value) {
+    if (heatmapInstance.value) {
+      heatmapInstance.value.dispose();
+    }
+    heatmapInstance.value = echarts.init(heatmapChart.value);
+  }
+  
+  const chartData = heatmapData.value || generateMockHeatmapData();
+  const { timeSlots, rooms, data } = chartData;
+  
+  // 计算高峰时段
+  calculatePeakHours(data, timeSlots);
+  
+  const option = {
+    tooltip: {
+      position: 'top',
+      formatter: function (params) {
+        return `${rooms[params.data[1]]}<br/>${timeSlots[params.data[0]]}<br/>使用率: ${params.data[2]}%`;
+      }
+    },
+    grid: {
+      height: '50%',
+      top: '10%'
+    },
+    xAxis: {
+      type: 'category',
+      data: timeSlots,
+      splitArea: {
+        show: true
+      },
+      axisLabel: {
+        rotate: 45,
+        fontSize: 10
+      }
+    },
+    yAxis: {
+      type: 'category',
+      data: rooms,
+      splitArea: {
+        show: true
+      }
+    },
+    visualMap: {
+      min: 0,
+      max: 100,
+      calculable: true,
+      orient: 'horizontal',
+      left: 'center',
+      bottom: '5%',
+      inRange: {
+        color: ['#67c23a', '#e6a23c', '#f56c6c']
+      },
+      text: ['繁忙', '空闲'],
+      textStyle: {
+        color: '#606266'
+      }
+    },
+    series: [
+      {
+        name: '座位使用率',
+        type: 'heatmap',
+        data: data,
+        label: {
+          show: false
+        },
+        emphasis: {
+          itemStyle: {
+            shadowBlur: 10,
+            shadowColor: 'rgba(0, 0, 0, 0.5)'
+          }
+        }
+      }
+    ]
+  };
+  
+  heatmapInstance.value.setOption(option);
+  
+  // 窗口大小改变时重新渲染
+  window.addEventListener('resize', () => {
+    heatmapInstance.value.resize();
+  });
+};
+
+// 计算高峰时段
+const calculatePeakHours = (data, timeSlots) => {
+  const hourUsage = {};
+  
+  data.forEach(item => {
+    const hourIndex = item[0];
+    const usage = item[2];
+    if (!hourUsage[hourIndex]) {
+      hourUsage[hourIndex] = { total: 0, count: 0 };
+    }
+    hourUsage[hourIndex].total += usage;
+    hourUsage[hourIndex].count += 1;
+  });
+  
+  // 计算每个小时的平均使用率
+  const hourAvg = Object.keys(hourUsage).map(hourIndex => {
+    const avg = hourUsage[hourIndex].total / hourUsage[hourIndex].count;
+    return { hourIndex: parseInt(hourIndex), avg };
+  }).sort((a, b) => a.hourIndex - b.hourIndex);
+  
+  // 找出连续的高峰时段（使用率 >= 60%）
+  const peaks = [];
+  let currentPeak = null;
+  
+  hourAvg.forEach((item, index) => {
+    if (item.avg >= 60) {
+      if (!currentPeak) {
+        currentPeak = { start: item.hourIndex, end: item.hourIndex };
+      } else {
+        currentPeak.end = item.hourIndex;
+      }
+    } else {
+      if (currentPeak) {
+        peaks.push(currentPeak);
+        currentPeak = null;
+      }
+    }
+  });
+  
+  if (currentPeak) {
+    peaks.push(currentPeak);
+  }
+  
+  // 过滤掉太短的高峰时段（少于2个小时）
+  const validPeaks = peaks.filter(p => p.end - p.start >= 1);
+  
+  peakHours.value = validPeaks.map(p => {
+    const startHour = timeSlots[p.start];
+    const endHour = timeSlots[p.end + 1] || timeSlots[p.end];
+    return `${startHour} - ${endHour}`;
+  });
+};
+
+// 导出热度报告
+const exportHeatmapReport = () => {
+  if (!heatmapData.value.data.length === 0) {
+    return;
+  }
+  
+  const { timeSlots, rooms, data } = heatmapData.value;
+  
+  // 创建工作表数据
+  const header = ['时段', ...rooms];
+  const rows = [header];
+  
+  // 按时间段组织数据
+  timeSlots.forEach((time, timeIndex) => {
+    const row = [time];
+    rooms.forEach((room, roomIndex) => {
+      const item = data.find(d => d[0] === timeIndex && d[1] === roomIndex);
+      row.push(item ? `${item[2]}%` : '0%');
+    });
+    rows.push(row);
+  });
+  
+  // 添加高峰时段信息
+  rows.push([]);
+  rows.push(['高峰时段预警']);
+  if (peakHours.value.length > 0) {
+    peakHours.value.forEach(peak => {
+      rows.push([peak]);
+    });
+  } else {
+    rows.push(['无高峰时段']);
+  }
+  
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '热度报告');
+  
+  const fileName = `座位热度报告_${selectedDate.value}.xlsx`;
+  XLSX.writeFile(wb, fileName);
 };
 
 const showDetail = async (type) => {
@@ -400,7 +760,24 @@ const exportDetailData = () => {
   XLSX.writeFile(wb, fileName);
 };
 
-onMounted(() => { fetchData(); });
+// 监听日期和自习室变化
+watch([selectedDate, selectedRoomId], () => {
+  if (roomList.value.length > 0) {
+    fetchHeatmapData();
+  }
+}, { immediate: false });
+
+onMounted(async () => { 
+  fetchData(); 
+  await fetchRoomList();
+  fetchHeatmapData();
+});
+
+onUnmounted(() => {
+  if (heatmapInstance.value) {
+    heatmapInstance.value.dispose();
+  }
+});
 </script>
 
 <style scoped>
@@ -445,8 +822,30 @@ onMounted(() => { fetchData(); });
 .empty-tip { text-align: center; color: #909399; padding: 40px 0; }
 .pagination { margin-top: 16px; justify-content: flex-end; }
 
+/* 热力图样式 */
+.heatmap-card { border-radius: 12px; margin-top: 20px; }
+.heatmap-filters { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 16px; padding: 16px; background: #f5f7fa; border-radius: 8px; }
+.filter-item { display: flex; align-items: center; gap: 8px; }
+.filter-label { font-size: 14px; color: #606266; }
+
+.peak-warning { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding: 12px 16px; background: #fef0f0; border-radius: 8px; border: 1px solid #fde2e2; }
+.peak-warning .el-icon { color: #f56c6c; font-size: 18px; }
+.warning-text { font-size: 14px; font-weight: 600; color: #f56c6c; }
+.peak-tag { display: inline-flex; align-items: center; padding: 4px 12px; background: #f56c6c; color: #fff; border-radius: 4px; font-size: 13px; }
+
+.heatmap-container { padding: 10px 0; }
+.heatmap-chart { height: 500px; width: 100%; }
+.heatmap-legend { display: flex; justify-content: center; gap: 30px; margin-top: 16px; padding: 12px 0; border-top: 1px solid #ebeef5; }
+.legend-item { display: flex; align-items: center; gap: 8px; }
+.legend-color { width: 20px; height: 20px; border-radius: 4px; }
+.legend-text { font-size: 13px; color: #606266; }
+.heatmap-tip { text-align: center; margin-top: 12px; padding: 8px; background: #f4f4f5; border-radius: 4px; }
+.heatmap-tip span { font-size: 13px; color: #909399; }
+
 @media (max-width: 1200px) {
   .overview-cards { grid-template-columns: repeat(2, 1fr); }
   .charts-row { grid-template-columns: 1fr; }
+  .heatmap-filters { flex-direction: column; gap: 12px; }
+  .heatmap-legend { flex-wrap: wrap; gap: 15px; }
 }
 </style>

@@ -39,3 +39,8 @@ export function getTodayCheckins() {
 export function getInUseSeats() {
   return request.get('/statistics/in-use-seats');
 }
+
+// 获取热力图数据
+export function getHeatmapData(date, roomId) {
+  return request.get('/statistics/heatmap', { params: { date, roomId } });
+}
