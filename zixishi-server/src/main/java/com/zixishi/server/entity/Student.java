@@ -39,6 +39,21 @@ public class Student {
      */
     private Integer studyPoints;
 
+    /**
+     * 专属座位标识图标URL
+     */
+    private String specialSeatIcon;
+
+    /**
+     * 是否有专属座位标识：1-是，0-否
+     */
+    private Integer hasSpecialSeatMark;
+
+    /**
+     * 可延长预约时长（小时）
+     */
+    private Integer extendReservationHours;
+
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 }

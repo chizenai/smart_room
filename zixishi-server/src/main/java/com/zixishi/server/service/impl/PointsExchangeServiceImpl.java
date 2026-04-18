@@ -65,6 +65,11 @@ public class PointsExchangeServiceImpl extends ServiceImpl<PointsExchangeRecordM
     private Map<String, Object> handleExtendReservation(Long studentId, ExchangeType exchangeType) {
         int pointsCost = exchangeType.getPoints();
 
+        Student student = studentMapper.selectById(studentId);
+        int currentExtendHours = student.getExtendReservationHours() != null ? student.getExtendReservationHours() : 0;
+        student.setExtendReservationHours(currentExtendHours + 6);
+        studentMapper.updateById(student);
+
         PointsExchangeRecord record = new PointsExchangeRecord();
         record.setStudentId(studentId);
         record.setExchangeType(exchangeType.getCode());
@@ -118,6 +123,10 @@ public class PointsExchangeServiceImpl extends ServiceImpl<PointsExchangeRecordM
 
     private Map<String, Object> handleSpecialSeatMark(Long studentId, ExchangeType exchangeType) {
         int pointsCost = exchangeType.getPoints();
+
+        Student student = studentMapper.selectById(studentId);
+        student.setHasSpecialSeatMark(1);
+        studentMapper.updateById(student);
 
         PointsExchangeRecord record = new PointsExchangeRecord();
         record.setStudentId(studentId);

@@ -5,13 +5,14 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.zixishi.server.common.R;
 import com.zixishi.server.entity.Reservation;
 import com.zixishi.server.entity.Seat;
+import com.zixishi.server.entity.Student;
+import com.zixishi.server.mapper.StudentMapper;
 import com.zixishi.server.service.ReservationService;
 import com.zixishi.server.service.SeatService;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,9 @@ public class SeatController {
     
     @Resource
     private ReservationService reservationService;
+    
+    @Resource
+    private StudentMapper studentMapper;
 
     // 根据自习室ID获取座位列表（支持按时间段过滤）
     @GetMapping("/list/{roomId}")
@@ -57,6 +61,9 @@ public class SeatController {
             seatInfo.put("reservedByStudentId", null);
             seatInfo.put("reservationStartTime", null);
             seatInfo.put("reservationEndTime", null);
+            seatInfo.put("hasSpecialSeatMark", false);
+            seatInfo.put("specialSeatIcon", null);
+            seatInfo.put("specialSeatInitial", null);
             
             // 如果座位本身是维护中(3)或不可用(4)状态，保持原状态不变
             if (seat.getStatus() != null && (seat.getStatus() == 3 || seat.getStatus() == 4)) {
@@ -88,6 +95,17 @@ public class SeatController {
                     seatInfo.put("reservationStartTime", conflictReservation.getStartTime().toString());
                     seatInfo.put("reservationEndTime", conflictReservation.getEndTime().toString());
                     
+                    // 获取预约学生的专属座位标识信息
+                    Student reservedStudent = studentMapper.selectById(conflictReservation.getStudentId());
+                    if (reservedStudent != null) {
+                        boolean hasMark = reservedStudent.getHasSpecialSeatMark() != null && reservedStudent.getHasSpecialSeatMark() == 1;
+                        seatInfo.put("hasSpecialSeatMark", hasMark);
+                        seatInfo.put("specialSeatIcon", reservedStudent.getSpecialSeatIcon());
+                        if (reservedStudent.getName() != null && !reservedStudent.getName().isEmpty()) {
+                            seatInfo.put("specialSeatInitial", reservedStudent.getName().substring(0, 1));
+                        }
+                    }
+                    
                     if (conflictReservation.getStatus() == 1) {
                         seatInfo.put("status", 2); // 使用中
                     } else {
@@ -104,6 +122,17 @@ public class SeatController {
                 seatInfo.put("reservedByStudentId", latestReservation.getStudentId());
                 seatInfo.put("reservationStartTime", latestReservation.getStartTime().toString());
                 seatInfo.put("reservationEndTime", latestReservation.getEndTime().toString());
+                
+                // 获取预约学生的专属座位标识信息
+                Student reservedStudent = studentMapper.selectById(latestReservation.getStudentId());
+                if (reservedStudent != null) {
+                    boolean hasMark = reservedStudent.getHasSpecialSeatMark() != null && reservedStudent.getHasSpecialSeatMark() == 1;
+                    seatInfo.put("hasSpecialSeatMark", hasMark);
+                    seatInfo.put("specialSeatIcon", reservedStudent.getSpecialSeatIcon());
+                    if (reservedStudent.getName() != null && !reservedStudent.getName().isEmpty()) {
+                        seatInfo.put("specialSeatInitial", reservedStudent.getName().substring(0, 1));
+                    }
+                }
                 
                 if (latestReservation.getStatus() == 1) {
                     seatInfo.put("status", 2); // 使用中

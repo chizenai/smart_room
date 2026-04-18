@@ -28,5 +28,11 @@ public class PointsExchangeRecord {
 
     private LocalDateTime expireTime;
 
+    private LocalDateTime usedTime;
+
+    private Long usedBy;
+
+    private String remark;
+
     private LocalDateTime createTime;
 }
