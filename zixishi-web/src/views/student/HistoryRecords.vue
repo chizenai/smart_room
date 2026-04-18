@@ -139,20 +139,64 @@
       </el-tab-pane>
       
       <el-tab-pane label="违约记录" name="violation">
+        <div class="violation-actions-bar">
+          <el-alert
+            v-if="hasRemoveViolationVoucher"
+            type="success"
+            :closable="false"
+            show-icon
+          >
+            <template #title>
+              您有可用的免除违约记录兑换券
+            </template>
+            <span>点击下方表格中的"免除违约"按钮即可使用</span>
+          </el-alert>
+          <el-alert
+            v-else
+            type="info"
+            :closable="false"
+            show-icon
+          >
+            <template #title>
+              暂无可用的免除违约记录兑换券
+            </template>
+            <span>如需免除违约记录，请先在<a href="/#/student/points-mall" style="color: #409eff; text-decoration: underline;">积分商城</a>兑换</span>
+          </el-alert>
+        </div>
+        
         <el-table
           v-loading="loading"
           :data="violationRecords"
           style="width: 100%"
           class="violation-table"
         >
-          <el-table-column prop="reservationNo" label="预约编号" width="180" />
-          <el-table-column prop="roomName" label="自习室" />
-          <el-table-column prop="seatNo" label="座位号" width="100" />
-          <el-table-column prop="reserveDate" label="预约日期" width="120" />
-          <el-table-column prop="startTime" label="开始时间" width="100" />
-          <el-table-column prop="endTime" label="结束时间" width="100" />
-          <el-table-column prop="createTime" label="违约时间" width="180" />
-          <el-table-column prop="remark" label="备注" />
+          <el-table-column prop="id" label="记录ID" width="80" />
+          <el-table-column label="违约类型" width="120">
+            <template #default="scope">
+              <el-tag :type="getViolationTypeTag(scope.row.type)" size="small">
+                {{ getViolationTypeText(scope.row.type) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="description" label="描述" min-width="200" />
+          <el-table-column label="扣除信用分" width="120">
+            <template #default="scope">
+              <span style="color: #f56c6c; font-weight: bold;">-{{ scope.row.deductScore }}分</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createTime" label="记录时间" width="180" />
+          <el-table-column label="操作" width="120" fixed="right">
+            <template #default="scope">
+              <el-button
+                type="primary"
+                size="small"
+                :disabled="!hasRemoveViolationVoucher"
+                @click="handleRemoveViolation(scope.row)"
+              >
+                免除违约
+              </el-button>
+            </template>
+          </el-table-column>
         </el-table>
         
         <div v-if="violationRecords.length === 0" class="empty-state">
@@ -190,10 +234,12 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { getReservationByStudentId, cancelReservation, checkIn, checkin, checkout } from '@/api/reservation';
 import { getRoomList } from '@/api/room';
 import { addReview, checkReviewed } from '@/api/review';
+import { getViolationsByStudentId, getViolationCount } from '@/api/violation';
+import { getStudentExchangeSummary, useRemoveViolation } from '@/api/points';
 import { useUserStore } from '@/store/user';
 
 const userStore = useUserStore();
@@ -210,6 +256,10 @@ const violationRecords = ref([]);
 const violationCount = ref(0);
 const isBanned = ref(false);
 const banEndTime = ref('');
+
+// 兑换概览
+const exchangeSummary = ref(null);
+const hasRemoveViolationVoucher = ref(false);
 
 // 自习室列表
 const roomList = ref([]);
@@ -445,16 +495,98 @@ const fetchRoomList = async () => {
   }
 };
 
+// 获取学生兑换概览
+const fetchExchangeSummary = async () => {
+  if (!userStore.userId) return;
+  try {
+    const result = await getStudentExchangeSummary(userStore.userId);
+    if (result) {
+      exchangeSummary.value = result;
+      const counts = result.activeExchangeCounts || {};
+      hasRemoveViolationVoucher.value = (counts['remove_violation'] || 0) > 0;
+    }
+  } catch (e) {
+    console.error('获取兑换概览失败', e);
+  }
+};
+
+// 获取违约记录
+const fetchViolationRecords = async () => {
+  if (!userStore.userId) return;
+  try {
+    const data = await getViolationsByStudentId(userStore.userId);
+    violationRecords.value = data || [];
+    violationCount.value = violationRecords.value.length;
+  } catch (e) {
+    console.error('获取违约记录失败', e);
+  }
+};
+
+// 获取违约类型文本
+const getViolationTypeText = (type) => {
+  const typeMap = {
+    1: '未签到',
+    2: '迟到',
+    3: '早退',
+    4: '其他'
+  };
+  return typeMap[type] || '未知';
+};
+
+// 获取违约类型标签颜色
+const getViolationTypeTag = (type) => {
+  const typeMap = {
+    1: 'danger',
+    2: 'warning',
+    3: 'info',
+    4: ''
+  };
+  return typeMap[type] || '';
+};
+
+// 处理免除违约记录
+const handleRemoveViolation = async (record) => {
+  if (!hasRemoveViolationVoucher.value) {
+    ElMessage.warning('没有可用的免除违约记录兑换券，请先在积分商城兑换');
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      `确定要使用免除违约记录兑换券来免除这条违约记录吗？\n\n违约类型：${getViolationTypeText(record.type)}\n扣除信用分：${record.deductScore}分`,
+      '确认免除违约',
+      {
+        confirmButtonText: '确认免除',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    );
+
+    loading.value = true;
+    await useRemoveViolation(userStore.userId, record.id);
+    ElMessage.success('免除违约记录成功！');
+    
+    await Promise.all([
+      fetchViolationRecords(),
+      fetchExchangeSummary()
+    ]);
+  } catch (e) {
+    if (e !== 'cancel') {
+      ElMessage.error(e.message || '免除违约记录失败');
+    }
+  } finally {
+    loading.value = false;
+  }
+};
+
 // 获取预约记录
 const fetchReservationRecords = async () => {
   loading.value = true;
   try {
     const data = await getReservationByStudentId(userStore.userId);
-    // 为每个预约记录添加自习室名称和评价状态
     const recordsWithRoomName = await Promise.all(data.map(async record => {
       const room = roomList.value.find(r => r.id === record.roomId);
       let reviewed = false;
-      // 只检查已结束的预约是否已评价
       if (record.status === 2) {
         try {
           reviewed = await checkReviewed(record.id);
@@ -469,9 +601,6 @@ const fetchReservationRecords = async () => {
       };
     }));
     reservationList.value = recordsWithRoomName;
-    // 从预约记录中提取违约记录
-    violationRecords.value = recordsWithRoomName.filter(item => item.status === 4);
-    violationCount.value = violationRecords.value.length;
   } catch (e) {
     ElMessage.error('获取预约记录失败：' + (e.message || '未知错误'));
   } finally {
@@ -483,8 +612,8 @@ const fetchReservationRecords = async () => {
 onMounted(async () => {
   await fetchRoomList();
   await fetchReservationRecords();
-  // 模拟获取用户状态数据，实际应从后端API获取
-  // 这里使用模拟数据
+  await fetchViolationRecords();
+  await fetchExchangeSummary();
   isBanned.value = false;
   banEndTime.value = '';
 });
@@ -532,6 +661,10 @@ onMounted(async () => {
 
 .records-tabs {
   margin-top: 20px;
+}
+
+.violation-actions-bar {
+  margin-bottom: 16px;
 }
 
 .reservation-filter {

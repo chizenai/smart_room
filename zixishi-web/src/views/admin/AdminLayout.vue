@@ -35,6 +35,10 @@
               <el-icon><Warning /></el-icon>
               <span>违约管理</span>
             </el-menu-item>
+            <el-menu-item index="/admin/points-mall">
+              <el-icon><Present /></el-icon>
+              <span>积分商城管理</span>
+            </el-menu-item>
           </el-menu>
         </nav>
       </aside>
@@ -46,7 +50,7 @@
 </template>
 
 <script setup>
-import { OfficeBuilding, Monitor, TrendCharts, Bell, Warning } from '@element-plus/icons-vue';
+import { OfficeBuilding, Monitor, TrendCharts, Bell, Warning, Present } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useUserStore } from '@/store/user';

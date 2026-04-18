@@ -127,6 +127,12 @@ const routes = [
         name: 'Violations',
         component: () => import('../views/admin/Violations.vue'),
         meta: { title: '违约管理' }
+      },
+      {
+        path: 'points-mall',
+        name: 'PointsMallManagement',
+        component: () => import('../views/admin/PointsMallManagement.vue'),
+        meta: { title: '积分商城管理' }
       }
     ],
   },
