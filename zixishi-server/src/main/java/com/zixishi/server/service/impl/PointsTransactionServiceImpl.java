@@ -109,8 +109,6 @@ public class PointsTransactionServiceImpl extends ServiceImpl<PointsTransactionM
     public List<Map<String, Object>> getPointsRanking(Integer limit) {
         LambdaQueryWrapper<Student> wrapper = new LambdaQueryWrapper<>();
         wrapper.select(Student::getId, Student::getName, Student::getStudentNo, Student::getAvatarUrl, Student::getStudyPoints)
-                .isNotNull(Student::getStudyPoints)
-                .gt(Student::getStudyPoints, 0)
                 .orderByDesc(Student::getStudyPoints)
                 .last("LIMIT " + limit);
 
@@ -125,10 +123,11 @@ public class PointsTransactionServiceImpl extends ServiceImpl<PointsTransactionM
             item.put("name", student.getName());
             item.put("studentNo", student.getStudentNo());
             item.put("avatarUrl", student.getAvatarUrl());
-            item.put("studyPoints", student.getStudyPoints());
+            item.put("studyPoints", student.getStudyPoints() != null ? student.getStudyPoints() : 0);
             ranking.add(item);
         }
 
+        log.info("获取积分排行榜：limit={}, 结果数量={}", limit, ranking.size());
         return ranking;
     }
 
