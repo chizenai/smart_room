@@ -4,17 +4,9 @@
 -- =============================================
 
 -- 1. 为学生表添加积分字段（用于游戏化机制）
-DELIMITER //
-DROP PROCEDURE IF EXISTS add_student_points_column//
-CREATE PROCEDURE add_student_points_column()
-BEGIN
-    IF NOT EXISTS (SELECT * FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'student' AND column_name = 'study_points') THEN
-        ALTER TABLE `student` ADD COLUMN `study_points` INT(11) DEFAULT 0 COMMENT '学习积分，用于游戏化机制' AFTER `credit_score`;
-    END IF;
-END//
-DELIMITER ;
-CALL add_student_points_column();
-DROP PROCEDURE IF EXISTS add_student_points_column;
+-- 注意：如果字段已存在，此语句会报错，请忽略或手动检查
+ALTER TABLE `student` 
+ADD COLUMN `study_points` INT(11) DEFAULT 0 COMMENT '学习积分，用于游戏化机制' AFTER `credit_score`;
 
 -- 2. 创建每日签到记录表
 CREATE TABLE IF NOT EXISTS `daily_checkin` (

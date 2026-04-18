@@ -231,7 +231,7 @@ onMounted(() => {
   background-color: #409eff;
   color: white;
   padding: 0 20px;
-  line-height: 60px;
+  height: 60px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   display: flex;
   justify-content: space-between;
@@ -250,12 +250,14 @@ onMounted(() => {
 }
 
 .points-display {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
   background-color: rgba(255, 255, 255, 0.2);
-  padding: 4px 12px;
-  border-radius: 16px;
+  padding: 0 12px;
+  height: 28px;
+  line-height: 28px;
+  border-radius: 14px;
 }
 
 .points-text {
