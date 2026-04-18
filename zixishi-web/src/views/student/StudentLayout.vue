@@ -55,6 +55,10 @@
               <el-icon><Star /></el-icon>
               <span>我的收藏</span>
             </el-menu-item>
+            <el-menu-item index="/student/points-mall">
+              <el-icon><Shop /></el-icon>
+              <span>积分商城</span>
+            </el-menu-item>
             <el-menu-item index="/student/messages">
               <el-icon><Bell /></el-icon>
               <span>消息中心</span>
@@ -110,7 +114,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { OfficeBuilding, Star, Document, Bell, TrendCharts, Trophy, Check, Coin, Present } from '@element-plus/icons-vue';
+import { OfficeBuilding, Star, Document, Bell, TrendCharts, Trophy, Check, Coin, Present, Shop } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useUserStore } from '@/store/user';

@@ -67,6 +67,24 @@ const routes = [
         name: 'Favorites',
         component: () => import('../views/student/Favorites.vue'),
         meta: { title: '我的收藏' }
+      },
+      {
+        path: 'points-mall',
+        name: 'PointsMall',
+        component: () => import('../views/student/PointsMall.vue'),
+        meta: { title: '积分商城' }
+      },
+      {
+        path: 'points-history',
+        name: 'PointsHistory',
+        component: () => import('../views/student/PointsHistory.vue'),
+        meta: { title: '积分明细' }
+      },
+      {
+        path: 'points-ranking',
+        name: 'PointsRanking',
+        component: () => import('../views/student/PointsRanking.vue'),
+        meta: { title: '积分排行榜' }
       }
     ],
   },

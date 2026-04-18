@@ -123,6 +123,18 @@ public class ReservationController {
         }
     }
 
+    @PostMapping("/{id}/check-out")
+    public R<Boolean> checkOut(@PathVariable Long id, @RequestParam Long studentId) {
+        try {
+            boolean success = reservationService.checkOut(id, studentId);
+            return R.ok(success);
+        } catch (BusinessException e) {
+            return R.error(e.getMessage());
+        } catch (Exception e) {
+            return R.error("签退失败：" + e.getMessage());
+        }
+    }
+
     // 保持原有的简单签到接口以防兼容性问题
     @PutMapping("/checkin/{id}")
     public R<Boolean> checkin(@PathVariable Long id) {
