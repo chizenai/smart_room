@@ -24,7 +24,7 @@
           <div class="item-icon" :class="item.type === 1 ? 'income' : 'expenditure'">
             <el-icon :size="24">
               <Plus v-if="item.type === 1" />
-              <Minus v-else />
+              <Warning v-else />
             </el-icon>
           </div>
           <div class="item-info">
@@ -54,7 +54,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { Plus, Minus } from '@element-plus/icons-vue';
+import { Plus, Warning } from '@element-plus/icons-vue';
 import { getPointsTransactions } from '@/api/points';
 
 const loading = ref(false);
