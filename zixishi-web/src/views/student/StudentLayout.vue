@@ -3,6 +3,19 @@
     <header class="student-header">
       <h1>校园自习室智能预约与座位推荐系统 - 学生端</h1>
       <div class="user-info">
+        <div class="points-display">
+          <el-icon color="#e6a23c"><Coin /></el-icon>
+          <span class="points-text">{{ studyPoints }} 积分</span>
+        </div>
+        <el-button 
+          type="warning" 
+          size="small" 
+          :icon="Check"
+          :disabled="hasChecked"
+          @click="handleCheckin"
+        >
+          {{ hasChecked ? '已签到' : '签到' }}
+        </el-button>
         <el-badge :value="unreadCount" :hidden="unreadCount === 0" class="message-badge">
           <el-button :icon="Bell" circle size="small" @click="goToMessages" />
         </el-badge>
@@ -54,22 +67,80 @@
         <router-view />
       </main>
     </div>
+
+    <el-dialog
+      v-model="showCheckinDialog"
+      title="每日签到"
+      width="400px"
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+    >
+      <div class="checkin-dialog-content">
+        <div class="checkin-icon">
+          <el-icon color="#e6a23c" size="60"><Present /></el-icon>
+        </div>
+        <div class="checkin-info">
+          <p v-if="hasChecked" class="checked-text">
+            今日已签到
+          </p>
+          <p v-else class="checkin-prompt">
+            每日签到可获得 <span class="points-highlight">5 积分</span>
+          </p>
+          <div class="streak-info" v-if="streakDays > 0">
+            <span>连续签到：</span>
+            <span class="streak-days">{{ streakDays }} 天</span>
+          </div>
+          <div class="total-points">
+            <span>当前积分：</span>
+            <span class="points-value">{{ studyPoints }} 积分</span>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="showCheckinDialog = false" v-if="hasChecked">
+          关闭
+        </el-button>
+        <el-button type="warning" @click="doCheckin" :loading="checkingIn" v-else>
+          立即签到
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import { OfficeBuilding, Star, Document, Bell, TrendCharts, Trophy } from '@element-plus/icons-vue';
+import { ref, computed, onMounted } from 'vue';
+import { OfficeBuilding, Star, Document, Bell, TrendCharts, Trophy, Check, Coin, Present } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useUserStore } from '@/store/user';
 import { getUnreadCount } from '@/api/notification';
+import { getCheckinStatus, doCheckin as doCheckinApi } from '@/api/checkin';
 
 const router = useRouter();
 const userStore = useUserStore();
 const unreadCount = ref(0);
+const hasChecked = ref(false);
+const studyPoints = ref(0);
+const streakDays = ref(0);
+const showCheckinDialog = ref(false);
+const checkingIn = ref(false);
 
-// 获取未读消息数量
+const getTodayString = () => {
+  const today = new Date();
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+};
+
+const isFirstVisitToday = () => {
+  const today = getTodayString();
+  const lastVisitDate = localStorage.getItem('lastVisitDate');
+  if (lastVisitDate !== today) {
+    localStorage.setItem('lastVisitDate', today);
+    return true;
+  }
+  return false;
+};
+
 const fetchUnreadCount = async () => {
   if (!userStore.userId) return;
   try {
@@ -80,23 +151,72 @@ const fetchUnreadCount = async () => {
   }
 };
 
-// 跳转到消息中心
+const fetchCheckinStatus = async () => {
+  if (!userStore.userId) return;
+  try {
+    const status = await getCheckinStatus(userStore.userId);
+    hasChecked.value = status.hasChecked;
+    studyPoints.value = status.studyPoints || 0;
+    streakDays.value = status.streakDays || 0;
+  } catch (e) {
+    console.error('获取签到状态失败', e);
+  }
+};
+
+const handleCheckin = () => {
+  if (hasChecked.value) {
+    ElMessage.info('今日已签到');
+    return;
+  }
+  showCheckinDialog.value = true;
+};
+
+const doCheckin = async () => {
+  if (!userStore.userId || checkingIn.value) return;
+  
+  checkingIn.value = true;
+  try {
+    const result = await doCheckinApi(userStore.userId);
+    if (result.success) {
+      ElMessage.success(result.message || '签到成功，获得 5 积分');
+      hasChecked.value = true;
+      studyPoints.value = result.totalPoints || studyPoints.value + 5;
+      streakDays.value = result.streakDays || streakDays.value + 1;
+      showCheckinDialog.value = false;
+    } else {
+      ElMessage.error(result.message || '签到失败');
+    }
+  } catch (e) {
+    console.error('签到失败', e);
+    ElMessage.error(e.message || '签到失败');
+  } finally {
+    checkingIn.value = false;
+  }
+};
+
 const goToMessages = () => {
   router.push('/student/messages');
 };
 
-// 退出登录
 const handleLogout = () => {
   userStore.logout();
   ElMessage.success('退出登录成功');
   router.push('/login');
 };
 
-// 定时刷新未读消息数量
 onMounted(() => {
   fetchUnreadCount();
-  // 每30秒刷新一次
+  fetchCheckinStatus();
+  
   setInterval(fetchUnreadCount, 30000);
+  
+  if (isFirstVisitToday()) {
+    setTimeout(() => {
+      if (!hasChecked.value) {
+        showCheckinDialog.value = true;
+      }
+    }, 500);
+  }
 });
 </script>
 
@@ -126,7 +246,22 @@ onMounted(() => {
 .user-info {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+}
+
+.points-display {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background-color: rgba(255, 255, 255, 0.2);
+  padding: 4px 12px;
+  border-radius: 16px;
+}
+
+.points-text {
+  font-size: 14px;
+  font-weight: bold;
+  color: #fff;
 }
 
 .message-badge {
@@ -176,5 +311,64 @@ onMounted(() => {
   padding: 20px;
   overflow-y: auto;
   background-color: #f5f7fa;
+}
+
+.checkin-dialog-content {
+  text-align: center;
+  padding: 20px 0;
+}
+
+.checkin-icon {
+  margin-bottom: 20px;
+}
+
+.checkin-info {
+  text-align: center;
+}
+
+.checkin-prompt {
+  font-size: 16px;
+  color: #606266;
+  margin-bottom: 16px;
+}
+
+.points-highlight {
+  color: #e6a23c;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.checked-text {
+  font-size: 18px;
+  color: #67c23a;
+  font-weight: bold;
+  margin-bottom: 16px;
+}
+
+.streak-info,
+.total-points {
+  font-size: 14px;
+  color: #909399;
+  margin-bottom: 8px;
+}
+
+.streak-days,
+.points-value {
+  color: #409eff;
+  font-weight: bold;
+}
+
+@media (max-width: 768px) {
+  .student-header h1 {
+    font-size: 16px;
+  }
+  
+  .user-info {
+    gap: 8px;
+  }
+  
+  .points-display {
+    display: none;
+  }
 }
 </style>
