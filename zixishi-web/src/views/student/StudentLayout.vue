@@ -59,6 +59,10 @@
               <el-icon><Shop /></el-icon>
               <span>积分商城</span>
             </el-menu-item>
+            <el-menu-item index="/student/points-ranking">
+              <el-icon><TrendCharts /></el-icon>
+              <span>积分排行榜</span>
+            </el-menu-item>
             <el-menu-item index="/student/messages">
               <el-icon><Bell /></el-icon>
               <span>消息中心</span>
