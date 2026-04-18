@@ -22,8 +22,7 @@ public class SeatReviewController {
     private final PointsTransactionService pointsTransactionService;
 
     @PostMapping
-    public R<Boolean> addReview(@RequestBody SeatReview review,
-                                 @RequestHeader("X-Student-Id") Long studentId) {
+    public R<Boolean> addReview(@RequestBody SeatReview review) {
         SeatReview existing = seatReviewService.lambdaQuery()
                 .eq(SeatReview::getReservationId, review.getReservationId())
                 .one();
@@ -33,10 +32,10 @@ public class SeatReviewController {
         review.setCreateTime(LocalDateTime.now());
         boolean success = seatReviewService.save(review);
 
-        if (success) {
-            pointsTransactionService.addPoints(studentId, PointsSource.SEAT_REVIEW, review.getId());
+        if (success && review.getStudentId() != null) {
+            pointsTransactionService.addPoints(review.getStudentId(), PointsSource.SEAT_REVIEW, review.getId());
             log.info("用户提交座位评价，获得积分：学生ID={}, 评价ID={}, 积分={}",
-                    studentId, review.getId(), PointsSource.SEAT_REVIEW.getPoints());
+                    review.getStudentId(), review.getId(), PointsSource.SEAT_REVIEW.getPoints());
         }
 
         return R.ok(success);

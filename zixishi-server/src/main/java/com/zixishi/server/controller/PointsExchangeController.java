@@ -19,28 +19,44 @@ public class PointsExchangeController {
 
     @GetMapping("/list")
     public R<Map<String, Object>> getExchangeList() {
-        Map<String, Object> exchangeList = pointsExchangeService.getExchangeList();
-        return R.ok(exchangeList);
+        try {
+            Map<String, Object> exchangeList = pointsExchangeService.getExchangeList();
+            return R.ok(exchangeList);
+        } catch (Exception e) {
+            return R.error("获取兑换列表失败：" + e.getMessage());
+        }
     }
 
     @PostMapping("/exchange")
     public R<Map<String, Object>> exchange(
-            @RequestHeader("X-Student-Id") Long studentId,
+            @RequestParam Long studentId,
             @RequestParam String exchangeType) {
-        ExchangeType type = ExchangeType.fromCode(exchangeType);
-        if (type == null) {
-            return R.error("无效的兑换类型");
+        try {
+            ExchangeType type = ExchangeType.fromCode(exchangeType);
+            if (type == null) {
+                return R.error("无效的兑换类型");
+            }
+            Map<String, Object> result = pointsExchangeService.exchange(studentId, type);
+            if ((Boolean) result.get("success")) {
+                return R.ok(result);
+            } else {
+                return R.error((String) result.get("message"));
+            }
+        } catch (Exception e) {
+            return R.error("兑换失败：" + e.getMessage());
         }
-        Map<String, Object> result = pointsExchangeService.exchange(studentId, type);
-        return R.ok(result);
     }
 
     @GetMapping("/records")
     public R<Page<PointsExchangeRecord>> getExchangeRecords(
-            @RequestHeader("X-Student-Id") Long studentId,
+            @RequestParam Long studentId,
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize) {
-        Page<PointsExchangeRecord> page = pointsExchangeService.getExchangeRecordPage(studentId, pageNum, pageSize);
-        return R.ok(page);
+        try {
+            Page<PointsExchangeRecord> page = pointsExchangeService.getExchangeRecordPage(studentId, pageNum, pageSize);
+            return R.ok(page);
+        } catch (Exception e) {
+            return R.error("获取兑换记录失败：" + e.getMessage());
+        }
     }
 }

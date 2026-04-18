@@ -125,9 +125,11 @@ import {
   Star,
   Warning,
 } from '@element-plus/icons-vue';
+import { useUserStore } from '@/store/user';
 import { getPointsSummary, getExchangeList, doExchange } from '@/api/points';
 
 const router = useRouter();
+const userStore = useUserStore();
 
 const pointsSummary = ref({});
 const exchangeList = ref([]);
@@ -147,8 +149,9 @@ const getExchangeIcon = (code) => {
 };
 
 const fetchPointsSummary = async () => {
+  if (!userStore.userId) return;
   try {
-    const summary = await getPointsSummary();
+    const summary = await getPointsSummary(userStore.userId);
     pointsSummary.value = summary || {};
   } catch (e) {
     console.error('获取积分概览失败', e);
@@ -175,11 +178,11 @@ const handleExchange = (item) => {
 };
 
 const confirmExchange = async () => {
-  if (!selectedExchange.value || exchanging.value) return;
+  if (!selectedExchange.value || exchanging.value || !userStore.userId) return;
 
   exchanging.value = true;
   try {
-    const result = await doExchange(selectedExchange.value.code);
+    const result = await doExchange(userStore.userId, selectedExchange.value.code);
     if (result.success) {
       ElMessage.success(result.message || '兑换成功');
       showExchangeConfirm.value = false;
