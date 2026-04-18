@@ -2,24 +2,28 @@ package com.zixishi.server.controller;
 
 import com.zixishi.server.common.R;
 import com.zixishi.server.entity.SeatReview;
+import com.zixishi.server.enums.PointsSource;
+import com.zixishi.server.service.PointsTransactionService;
 import com.zixishi.server.service.SeatReviewService;
-import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/review")
+@RequiredArgsConstructor
 public class SeatReviewController {
 
-    @Resource
-    private SeatReviewService seatReviewService;
+    private final SeatReviewService seatReviewService;
+    private final PointsTransactionService pointsTransactionService;
 
-    // 提交评价
     @PostMapping
-    public R<Boolean> addReview(@RequestBody SeatReview review) {
-        // 检查是否已评价
+    public R<Boolean> addReview(@RequestBody SeatReview review,
+                                 @RequestHeader("X-Student-Id") Long studentId) {
         SeatReview existing = seatReviewService.lambdaQuery()
                 .eq(SeatReview::getReservationId, review.getReservationId())
                 .one();
@@ -28,6 +32,13 @@ public class SeatReviewController {
         }
         review.setCreateTime(LocalDateTime.now());
         boolean success = seatReviewService.save(review);
+
+        if (success) {
+            pointsTransactionService.addPoints(studentId, PointsSource.SEAT_REVIEW, review.getId());
+            log.info("用户提交座位评价，获得积分：学生ID={}, 评价ID={}, 积分={}",
+                    studentId, review.getId(), PointsSource.SEAT_REVIEW.getPoints());
+        }
+
         return R.ok(success);
     }
 

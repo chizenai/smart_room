@@ -6,12 +6,14 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zixishi.server.entity.Reservation;
 import com.zixishi.server.entity.Seat;
 import com.zixishi.server.entity.Student;
+import com.zixishi.server.enums.PointsSource;
 import com.zixishi.server.enums.ReservationStatus;
 import com.zixishi.server.enums.SeatStatus;
 import com.zixishi.server.exception.BusinessException;
 import com.zixishi.server.mapper.ReservationMapper;
 import com.zixishi.server.mapper.SeatMapper;
 import com.zixishi.server.mapper.StudentMapper;
+import com.zixishi.server.service.PointsTransactionService;
 import com.zixishi.server.service.ReservationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +33,7 @@ public class ReservationServiceImpl extends ServiceImpl<ReservationMapper, Reser
 
     private final SeatMapper seatMapper;
     private final StudentMapper studentMapper;
+    private final PointsTransactionService pointsTransactionService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -97,6 +100,48 @@ public class ReservationServiceImpl extends ServiceImpl<ReservationMapper, Reser
 
         log.info("用户签到成功：预约ID={}, 学生ID={}, 座位ID={}",
                 reservationId, studentId, reservation.getSeatId());
+
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean checkOut(Long reservationId, Long studentId) {
+        Reservation reservation = getById(reservationId);
+        if (reservation == null) {
+            throw new BusinessException("RESERVATION_NOT_FOUND", "预约记录不存在");
+        }
+
+        if (!reservation.getStudentId().equals(studentId)) {
+            throw new BusinessException("PERMISSION_DENIED", "无权操作他人的预约");
+        }
+
+        if (!ReservationStatus.CHECKED_IN.getCode().equals(reservation.getStatus())) {
+            throw new BusinessException("INVALID_STATUS",
+                "当前预约状态为：" + ReservationStatus.fromCode(reservation.getStatus()).getDescription() + "，无法签退");
+        }
+
+        LambdaUpdateWrapper<Reservation> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(Reservation::getId, reservationId)
+                    .eq(Reservation::getStatus, ReservationStatus.CHECKED_IN.getCode())
+                    .set(Reservation::getStatus, ReservationStatus.FINISHED.getCode())
+                    .set(Reservation::getCheckoutTime, LocalDateTime.now());
+
+        boolean updated = update(updateWrapper);
+        if (!updated) {
+            throw new BusinessException("UPDATE_FAILED", "签退失败，请重试");
+        }
+
+        LambdaUpdateWrapper<Seat> seatUpdateWrapper = new LambdaUpdateWrapper<>();
+        seatUpdateWrapper.eq(Seat::getId, reservation.getSeatId())
+                        .set(Seat::getStatus, SeatStatus.AVAILABLE.getCode());
+
+        seatMapper.update(null, seatUpdateWrapper);
+
+        pointsTransactionService.addPoints(studentId, PointsSource.RESERVATION_COMPLETE, reservationId);
+
+        log.info("用户签退成功：预约ID={}, 学生ID={}, 座位ID={}, 获得积分={}",
+                reservationId, studentId, reservation.getSeatId(), PointsSource.RESERVATION_COMPLETE.getPoints());
 
         return true;
     }
