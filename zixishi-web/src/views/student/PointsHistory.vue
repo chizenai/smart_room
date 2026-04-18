@@ -55,7 +55,10 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { Plus, Warning } from '@element-plus/icons-vue';
+import { useUserStore } from '@/store/user';
 import { getPointsTransactions } from '@/api/points';
+
+const userStore = useUserStore();
 
 const loading = ref(false);
 const transactions = ref([]);
@@ -89,9 +92,10 @@ const formatTime = (time) => {
 };
 
 const fetchTransactions = async () => {
+  if (!userStore.userId) return;
   loading.value = true;
   try {
-    const page = await getPointsTransactions(currentPage.value, pageSize.value);
+    const page = await getPointsTransactions(userStore.userId, currentPage.value, pageSize.value);
     transactions.value = page.records || [];
     total.value = page.total || 0;
   } catch (e) {
