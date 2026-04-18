@@ -120,14 +120,10 @@ import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import {
-  Clock,
-  Gift,
-  Star,
-  Delete,
   Calendar,
-  Document,
-  Promotion,
-  Edit,
+  Present,
+  Star,
+  Warning,
 } from '@element-plus/icons-vue';
 import { getPointsSummary, getExchangeList, doExchange } from '@/api/points';
 
@@ -142,12 +138,12 @@ const exchanging = ref(false);
 
 const getExchangeIcon = (code) => {
   const iconMap = {
-    'extend_reservation': Clock,
-    'small_gift': Gift,
+    'extend_reservation': Calendar,
+    'small_gift': Present,
     'special_seat_mark': Star,
-    'remove_violation': Delete,
+    'remove_violation': Warning,
   };
-  return iconMap[code] || Gift;
+  return iconMap[code] || Present;
 };
 
 const fetchPointsSummary = async () => {

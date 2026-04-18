@@ -20,7 +20,7 @@
         <div class="top-three" v-if="rankingList.length >= 1">
           <div class="rank-item second" v-if="rankingList.length >= 2">
             <div class="rank-badge">
-              <el-icon :size="32" color="#a0a0a0"><Medal /></el-icon>
+              <span class="medal-emoji">🥈</span>
             </div>
             <el-avatar :size="60" :src="rankingList[1].avatarUrl">
               {{ rankingList[1].name?.charAt(0) || '?' }}
@@ -31,7 +31,7 @@
 
           <div class="rank-item first" v-if="rankingList.length >= 1">
             <div class="rank-badge">
-              <el-icon :size="40" color="#f7d716"><Trophy /></el-icon>
+              <span class="medal-emoji">🥇</span>
             </div>
             <el-avatar :size="70" :src="rankingList[0].avatarUrl">
               {{ rankingList[0].name?.charAt(0) || '?' }}
@@ -42,7 +42,7 @@
 
           <div class="rank-item third" v-if="rankingList.length >= 3">
             <div class="rank-badge">
-              <el-icon :size="32" color="#d4a76a"><Medal /></el-icon>
+              <span class="medal-emoji">🥉</span>
             </div>
             <el-avatar :size="60" :src="rankingList[2].avatarUrl">
               {{ rankingList[2].name?.charAt(0) || '?' }}
@@ -76,7 +76,6 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
-import { Trophy, Medal } from '@element-plus/icons-vue';
 import { getPointsRanking } from '@/api/points';
 
 const loading = ref(false);
@@ -162,6 +161,11 @@ onMounted(() => {
 
 .rank-badge {
   margin-bottom: 8px;
+}
+
+.medal-emoji {
+  font-size: 40px;
+  display: block;
 }
 
 .rank-name {
