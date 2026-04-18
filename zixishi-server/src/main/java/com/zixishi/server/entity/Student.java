@@ -34,6 +34,11 @@ public class Student {
      */
     private Integer creditScore;
 
+    /**
+     * 学习积分，用于游戏化机制
+     */
+    private Integer studyPoints;
+
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 }
