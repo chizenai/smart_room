@@ -255,6 +255,13 @@ public class PointsExchangeConfigServiceImpl extends ServiceImpl<PointsExchangeC
 
         violationRecordMapper.deleteById(violationRecordId);
 
+        Student student = studentMapper.selectById(studentId);
+        if (student != null) {
+            int currentViolationCount = student.getViolationCount() != null ? student.getViolationCount() : 0;
+            student.setViolationCount(Math.max(0, currentViolationCount - 1));
+            studentMapper.updateById(student);
+        }
+
         record.setStatus(0);
         record.setUsedTime(LocalDateTime.now());
         record.setExchangeValue("免除违约记录ID: " + violationRecordId);

@@ -155,44 +155,27 @@ public class PointsExchangeServiceImpl extends ServiceImpl<PointsExchangeRecordM
     private Map<String, Object> handleRemoveViolation(Long studentId, ExchangeType exchangeType) {
         int pointsCost = exchangeType.getPoints();
 
-        LambdaQueryWrapper<ViolationRecord> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(ViolationRecord::getStudentId, studentId)
-                .orderByAsc(ViolationRecord::getCreateTime)
-                .last("LIMIT 1");
-        ViolationRecord violationRecord = violationRecordMapper.selectOne(wrapper);
-
-        if (violationRecord == null) {
-            throw new BusinessException("NO_VIOLATION_RECORD", "您没有违约记录需要消除");
-        }
-
-        violationRecordMapper.deleteById(violationRecord.getId());
-
-        Student student = studentMapper.selectById(studentId);
-        int currentViolationCount = student.getViolationCount() != null ? student.getViolationCount() : 0;
-        student.setViolationCount(Math.max(0, currentViolationCount - 1));
-        studentMapper.updateById(student);
-
         PointsExchangeRecord record = new PointsExchangeRecord();
         record.setStudentId(studentId);
         record.setExchangeType(exchangeType.getCode());
         record.setPointsCost(pointsCost);
         record.setExchangeName(exchangeType.getName());
-        record.setExchangeValue("消除违约记录ID:" + violationRecord.getId());
+        record.setExchangeValue("免除一次违约记录");
         record.setStatus(1);
         record.setCreateTime(LocalDateTime.now());
         this.save(record);
 
         pointsTransactionService.deductPoints(studentId, pointsCost,
-                "消除违约记录（ID:" + violationRecord.getId() + "）", "exchange", record.getId());
+                "兑换免除违约记录兑换券", "exchange", record.getId());
 
         Map<String, Object> result = new HashMap<>();
         result.put("success", true);
-        result.put("message", "兑换成功！已消除一条违约记录");
+        result.put("message", "兑换成功！您可以在历史记录页面使用此兑换券免除违约记录");
         result.put("exchangeType", exchangeType.getCode());
-        result.put("exchangeValue", "消除违约记录ID:" + violationRecord.getId());
+        result.put("exchangeValue", "免除一次违约记录");
         result.put("pointsCost", pointsCost);
 
-        log.info("免除违约记录兑换成功：学生ID={}, 消除记录ID={}", studentId, violationRecord.getId());
+        log.info("免除违约记录兑换券兑换成功：学生ID={}, 记录ID={}", studentId, record.getId());
         return result;
     }
 

@@ -30,7 +30,7 @@ public class ReservationController {
     // 创建预约
     @PostMapping
     @Transactional(rollbackFor = Exception.class)
-    public R<Boolean> createReservation(@RequestBody Reservation reservation) {
+    public R<Map<String, Object>> createReservation(@RequestBody Reservation reservation) {
         // 检查该学生在同一时间段内是否已经有预约
         LocalDate reserveDate = reservation.getReserveDate();
         LocalTime startTime = reservation.getStartTime();
@@ -83,7 +83,11 @@ public class ReservationController {
         boolean success = reservationService.save(reservation);
         // 注意：不再直接更新座位状态，因为座位状态是根据预约记录动态计算的
 
-        return R.ok(success);
+        Map<String, Object> result = new java.util.HashMap<>();
+        result.put("success", success);
+        result.put("reservationId", reservation.getId());
+        result.put("reservationNo", reservation.getReservationNo());
+        return R.ok(result);
     }
 
     // 取消预约

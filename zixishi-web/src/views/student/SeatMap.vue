@@ -587,23 +587,22 @@ const handleReserveWithVoucher = async () => {
   showExtendVoucherDialog.value = false;
   submitting.value = true;
   try {
-    // 先创建预约
     const reservationData = {
       studentId: userStore.userId,
       roomId: Number(roomId.value),
       seatId: Number(selectedSeat.value.id),
       reserveDate: selectedDate.value,
       startTime: selectedStartTime.value,
-      endTime: extendedEndTime.value // 使用延长后的结束时间
+      endTime: extendedEndTime.value
     };
 
-    await createReservation(reservationData);
-
-    // 获取刚创建的预约ID（这里简化处理，实际应该从返回结果获取）
-    // 由于当前API不返回预约ID，我们先不调用使用预约券的API
-    // 实际项目中应该在创建预约后，使用返回的reservationId调用useExtendReservation
+    const result = await createReservation(reservationData);
+    const reservationId = result?.reservationId;
     
-    // 保存预约信息用于弹窗显示
+    if (reservationId) {
+      await useExtendReservation(userStore.userId, reservationId);
+    }
+    
     lastReservation.value = {
       seatNo: selectedSeat.value.seatNo,
       date: selectedDate.value,
@@ -611,10 +610,7 @@ const handleReserveWithVoucher = async () => {
       endTime: extendedEndTime.value
     };
     
-    // 更新本地的兑换概览
-    if (exchangeSummary.value.extendReservationHours > 0) {
-      exchangeSummary.value.extendReservationHours -= 1;
-    }
+    await fetchExchangeSummary();
     
     showSuccessDialog.value = true;
     selectedSeatId.value = null;
