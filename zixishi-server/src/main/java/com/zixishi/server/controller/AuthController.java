@@ -85,7 +85,7 @@ public class AuthController {
 
     @PostMapping("/admin/login")
     public R<Map<String, Object>> adminLogin(@RequestBody AdminLoginRequest request) {
-        logger.info("Admin login request: username={}, password={}", request.getUsername(), request.getPassword());
+        logger.info("Admin login request: username={}", request.getUsername());
         try {
             Admin admin = adminService.lambdaQuery()
                     .eq(Admin::getUsername, request.getUsername())
@@ -95,7 +95,15 @@ public class AuthController {
                 logger.info("Admin not found");
                 return R.error("用户名或密码错误");
             }
-            boolean passwordMatch = request.getPassword().equals(admin.getPassword());
+            
+            boolean passwordMatch = false;
+            try {
+                passwordMatch = passwordEncoder.matches(request.getPassword(), admin.getPassword());
+            } catch (Exception e) {
+                logger.warn("BCrypt password match failed, trying plain text comparison: {}", e.getMessage());
+                passwordMatch = request.getPassword().equals(admin.getPassword());
+            }
+            
             logger.info("Password match: {}", passwordMatch);
             if (!passwordMatch) {
                 logger.info("Password mismatch");
@@ -112,7 +120,6 @@ public class AuthController {
             vo.setUserType("ADMIN");
             vo.setUsername(admin.getUsername());
             
-            // 生成 JWT 令牌
             String token = jwtUtils.generateToken(admin.getId(), "ADMIN", admin.getRole());
             
             Map<String, Object> result = new HashMap<>();
