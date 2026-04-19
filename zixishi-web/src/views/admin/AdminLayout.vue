@@ -65,6 +65,20 @@
               <el-icon><User /></el-icon>
               <span>账号管理</span>
             </el-menu-item>
+            <el-menu-item 
+              v-if="hasPermission('role:view')"
+              index="/admin/role-management"
+            >
+              <el-icon><UserFilled /></el-icon>
+              <span>角色管理</span>
+            </el-menu-item>
+            <el-menu-item 
+              v-if="hasPermission('operation-log:view')"
+              index="/admin/operation-logs"
+            >
+              <el-icon><Document /></el-icon>
+              <span>操作日志</span>
+            </el-menu-item>
           </el-menu>
         </nav>
       </aside>
@@ -77,7 +91,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { OfficeBuilding, Monitor, TrendCharts, Bell, Warning, Present, User } from '@element-plus/icons-vue';
+import { OfficeBuilding, Monitor, TrendCharts, Bell, Warning, Present, User, UserFilled, Key, Document } from '@element-plus/icons-vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useUserStore } from '@/store/user';
