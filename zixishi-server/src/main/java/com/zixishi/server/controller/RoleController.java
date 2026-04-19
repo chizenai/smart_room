@@ -1,7 +1,7 @@
 package com.zixishi.server.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.zixishi.server.annotation.OperationLog;
+import com.zixishi.server.annotation.OpLog;
 import com.zixishi.server.annotation.RequiresPermission;
 import com.zixishi.server.common.R;
 import com.zixishi.server.dto.CreateRoleRequest;
@@ -47,7 +47,7 @@ public class RoleController {
 
     @PostMapping
     @RequiresPermission("role:add")
-    @OperationLog(module = "角色管理", type = "新增", description = "新增角色")
+    @OpLog(module = "角色管理", type = "新增", description = "新增角色")
     public R<SysRole> createRole(@RequestBody CreateRoleRequest request) {
         logger.info("Create role request: roleName={}, roleCode={}", 
                 request.getRoleName(), request.getRoleCode());
@@ -62,7 +62,7 @@ public class RoleController {
 
     @PutMapping("/{id}")
     @RequiresPermission("role:edit")
-    @OperationLog(module = "角色管理", type = "修改", description = "修改角色信息")
+    @OpLog(module = "角色管理", type = "修改", description = "修改角色信息")
     public R<SysRole> updateRole(@PathVariable Long id, @RequestBody UpdateRoleRequest request) {
         logger.info("Update role request: id={}", id);
         try {
@@ -76,7 +76,7 @@ public class RoleController {
 
     @DeleteMapping("/{id}")
     @RequiresPermission("role:delete")
-    @OperationLog(module = "角色管理", type = "删除", description = "删除角色")
+    @OpLog(module = "角色管理", type = "删除", description = "删除角色")
     public R<Void> deleteRole(@PathVariable Long id) {
         logger.info("Delete role request: id={}", id);
         try {
@@ -90,7 +90,7 @@ public class RoleController {
 
     @PutMapping("/{id}/toggle-status")
     @RequiresPermission("role:edit")
-    @OperationLog(module = "角色管理", type = "状态切换", description = "切换角色状态")
+    @OpLog(module = "角色管理", type = "状态切换", description = "切换角色状态")
     public R<Void> toggleRoleStatus(@PathVariable Long id) {
         logger.info("Toggle role status request: id={}", id);
         try {
@@ -118,7 +118,7 @@ public class RoleController {
 
     @PutMapping("/{roleId}/permissions")
     @RequiresPermission("role:permission-edit")
-    @OperationLog(module = "权限分配", type = "修改", description = "分配角色权限")
+    @OpLog(module = "权限分配", type = "修改", description = "分配角色权限")
     public R<Void> assignPermissions(@PathVariable Long roleId, @RequestBody List<Long> permissionIds) {
         logger.info("Assign permissions to role: roleId={}, permissionIds={}", roleId, permissionIds);
         try {

@@ -1,7 +1,7 @@
 package com.zixishi.server.aspect;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zixishi.server.annotation.OperationLog;
+import com.zixishi.server.annotation.OpLog;
 import com.zixishi.server.context.UserContext;
 import com.zixishi.server.entity.Admin;
 import com.zixishi.server.entity.OperationLog;
@@ -21,7 +21,6 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.lang.reflect.Method;
 import java.time.LocalDateTime;
-import java.util.Arrays;
 
 @Aspect
 @Component
@@ -38,18 +37,18 @@ public class OperationLogAspect {
     @Resource
     private ObjectMapper objectMapper;
 
-    @Around("@annotation(com.zixishi.server.annotation.OperationLog)")
+    @Around("@annotation(com.zixishi.server.annotation.OpLog)")
     public Object logOperation(ProceedingJoinPoint joinPoint) throws Throwable {
         long startTime = System.currentTimeMillis();
         
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
         Method method = signature.getMethod();
-        OperationLog operationLogAnnotation = method.getAnnotation(OperationLog.class);
+        OpLog opLogAnnotation = method.getAnnotation(OpLog.class);
         
         OperationLog operationLog = new OperationLog();
-        operationLog.setOperationModule(operationLogAnnotation.module());
-        operationLog.setOperationType(operationLogAnnotation.type());
-        operationLog.setOperationDescription(operationLogAnnotation.description());
+        operationLog.setOperationModule(opLogAnnotation.module());
+        operationLog.setOperationType(opLogAnnotation.type());
+        operationLog.setOperationDescription(opLogAnnotation.description());
         
         Long adminId = UserContext.getUserId();
         String userType = UserContext.getUserType();
