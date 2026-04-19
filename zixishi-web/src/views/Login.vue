@@ -31,6 +31,7 @@ import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { studentLogin, adminLogin } from '@/api/auth';
+import { getCurrentAdminInfo } from '@/api/admin';
 import { useUserStore } from '@/store/user';
 
 const router = useRouter();
@@ -57,20 +58,26 @@ const handleSubmit = async () => {
         studentNo: form.account,
         password: form.password,
       });
+      userStore.setUserInfo(result.userInfo);
+      userStore.setToken(result.token);
+      ElMessage.success('登录成功');
+      router.push('/student');
     } else {
       result = await adminLogin({
         username: form.account,
         password: form.password,
       });
-    }
-    // 保存用户信息和token到Pinia store
-    userStore.setUserInfo(result.userInfo);
-    userStore.setToken(result.token);
-    ElMessage.success('登录成功');
-    // 登录成功后进行路由跳转
-    if (form.userType === 'student') {
-      router.push('/student');
-    } else {
+      userStore.setUserInfo(result.userInfo);
+      userStore.setToken(result.token);
+      
+      try {
+        const permissionData = await getCurrentAdminInfo();
+        userStore.setPermissionData(permissionData);
+      } catch (error) {
+        console.error('获取权限信息失败:', error);
+      }
+      
+      ElMessage.success('登录成功');
       router.push('/admin');
     }
   } catch (e) {

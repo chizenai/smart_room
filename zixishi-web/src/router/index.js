@@ -1,4 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { useUserStore } from '@/store/user';
+import { ElMessage } from 'element-plus';
 
 const routes = [
   {
@@ -9,11 +11,19 @@ const routes = [
     path: '/login',
     name: 'Login',
     component: () => import('../views/Login.vue'),
+    meta: { title: '登录' }
+  },
+  {
+    path: '/403',
+    name: 'Forbidden',
+    component: () => import('../views/Forbidden.vue'),
+    meta: { title: '无权限访问' }
   },
   {
     path: '/student',
     name: 'StudentLayout',
     component: () => import('../views/student/StudentLayout.vue'),
+    meta: { requiresAuth: true, userType: 'STUDENT' },
     children: [
       {
         path: '',
@@ -92,6 +102,7 @@ const routes = [
     path: '/admin',
     name: 'AdminLayout',
     component: () => import('../views/admin/AdminLayout.vue'),
+    meta: { requiresAuth: true, userType: 'ADMIN' },
     children: [
       {
         path: '',
@@ -102,37 +113,43 @@ const routes = [
         path: 'room-management',
         name: 'RoomManagement',
         component: () => import('../views/admin/RoomManagement.vue'),
-        meta: { title: '自习室管理' }
+        meta: { title: '自习室管理', permission: 'room:view' }
       },
       {
         path: 'seat-management',
         name: 'SeatManagement',
         component: () => import('../views/admin/SeatManagement.vue'),
-        meta: { title: '座位管理' }
+        meta: { title: '座位管理', permission: 'seat:view' }
       },
       {
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('../views/admin/Dashboard.vue'),
-        meta: { title: '数据统计' }
+        meta: { title: '数据统计', permission: 'statistics:view' }
       },
       {
         path: 'announcements',
         name: 'Announcements',
         component: () => import('../views/admin/Announcements.vue'),
-        meta: { title: '公告管理' }
+        meta: { title: '公告管理', permission: 'announcement:view' }
       },
       {
         path: 'violations',
         name: 'Violations',
         component: () => import('../views/admin/Violations.vue'),
-        meta: { title: '违约管理' }
+        meta: { title: '违约管理', permission: 'violation:view' }
       },
       {
         path: 'points-mall',
         name: 'PointsMallManagement',
         component: () => import('../views/admin/PointsMallManagement.vue'),
-        meta: { title: '积分商城管理' }
+        meta: { title: '积分商城管理', permission: 'points-mall:view' }
+      },
+      {
+        path: 'admin-management',
+        name: 'AdminManagement',
+        component: () => import('../views/admin/AdminManagement.vue'),
+        meta: { title: '账号管理', permission: 'admin:view' }
       }
     ],
   },
@@ -141,6 +158,34 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+});
+
+router.beforeEach(async (to, from, next) => {
+  const userStore = useUserStore();
+  const title = to.meta?.title || '自习室预约系统';
+  document.title = title;
+
+  if (to.meta?.requiresAuth) {
+    if (!userStore.isLoggedIn) {
+      ElMessage.warning('请先登录');
+      next({ path: '/login', query: { redirect: to.fullPath } });
+      return;
+    }
+
+    if (to.meta?.userType && userStore.userType !== to.meta.userType) {
+      ElMessage.error('您没有权限访问此页面');
+      next('/403');
+      return;
+    }
+
+    if (to.meta?.permission && !userStore.hasPermission(to.meta.permission)) {
+      ElMessage.error('您没有权限访问此页面');
+      next('/403');
+      return;
+    }
+  }
+
+  next();
 });
 
 export default router;

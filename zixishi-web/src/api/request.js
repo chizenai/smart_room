@@ -1,20 +1,17 @@
 import axios from 'axios';
+import router from '@/router';
+import { ElMessage } from 'element-plus';
 
 const service = axios.create({
   baseURL: '/api',
   timeout: 10000,
 });
 
-// 请求拦截器
 service.interceptors.request.use(
   (config) => {
-    // 从localStorage获取token
     const token = localStorage.getItem('token');
-    console.log('Token from localStorage:', token);
     if (token) {
-      // 添加Authorization请求头
       config.headers.Authorization = `Bearer ${token}`;
-      console.log('Authorization header added:', config.headers.Authorization);
     }
     return config;
   },
@@ -26,12 +23,43 @@ service.interceptors.request.use(
 service.interceptors.response.use(
   (response) => {
     const res = response.data;
+    
+    if (res.code === 403) {
+      ElMessage.error(res.msg || '您没有权限执行此操作');
+      router.push('/403');
+      return Promise.reject(new Error(res.msg || '无权限'));
+    }
+    
     if (res.code !== 0) {
       return Promise.reject(new Error(res.msg || '请求失败'));
     }
     return res.data;
   },
   (error) => {
+    if (error.response) {
+      switch (error.response.status) {
+        case 403:
+          ElMessage.error('您没有权限访问此资源');
+          router.push('/403');
+          break;
+        case 401:
+          ElMessage.error('登录已过期，请重新登录');
+          localStorage.removeItem('token');
+          localStorage.removeItem('userInfo');
+          localStorage.removeItem('permissions');
+          localStorage.removeItem('menus');
+          localStorage.removeItem('roles');
+          router.push('/login');
+          break;
+        case 500:
+          ElMessage.error('服务器内部错误');
+          break;
+        default:
+          ElMessage.error(error.message || '请求失败');
+      }
+    } else {
+      ElMessage.error('网络请求失败，请检查网络连接');
+    }
     return Promise.reject(error);
   },
 );

@@ -4,6 +4,7 @@
       <h1>校园自习室智能预约与座位推荐系统 - 管理端</h1>
       <div class="user-info">
         <span class="user-name">{{ userStore?.userInfo?.name || '' }}</span>
+        <span class="user-role" v-if="currentRoleName">{{ currentRoleName }}</span>
         <el-button type="danger" size="small" @click="handleLogout">退出登录</el-button>
       </div>
     </header>
@@ -11,33 +12,58 @@
       <aside class="admin-sidebar">
         <nav class="admin-nav">
           <el-menu
-            default-active="/admin/room-management"
+            :default-active="activeMenu"
             router
             class="admin-menu"
           >
-            <el-menu-item index="/admin/room-management">
+            <el-menu-item 
+              v-if="hasPermission('room:view')"
+              index="/admin/room-management"
+            >
               <el-icon><OfficeBuilding /></el-icon>
               <span>自习室管理</span>
             </el-menu-item>
-            <el-menu-item index="/admin/seat-management">
+            <el-menu-item 
+              v-if="hasPermission('seat:view')"
+              index="/admin/seat-management"
+            >
               <el-icon><Monitor /></el-icon>
               <span>座位管理</span>
             </el-menu-item>
-            <el-menu-item index="/admin/dashboard">
+            <el-menu-item 
+              v-if="hasPermission('statistics:view')"
+              index="/admin/dashboard"
+            >
               <el-icon><TrendCharts /></el-icon>
               <span>数据统计</span>
             </el-menu-item>
-            <el-menu-item index="/admin/announcements">
+            <el-menu-item 
+              v-if="hasPermission('announcement:view')"
+              index="/admin/announcements"
+            >
               <el-icon><Bell /></el-icon>
               <span>公告管理</span>
             </el-menu-item>
-            <el-menu-item index="/admin/violations">
+            <el-menu-item 
+              v-if="hasPermission('violation:view')"
+              index="/admin/violations"
+            >
               <el-icon><Warning /></el-icon>
               <span>违约管理</span>
             </el-menu-item>
-            <el-menu-item index="/admin/points-mall">
+            <el-menu-item 
+              v-if="hasPermission('points-mall:view')"
+              index="/admin/points-mall"
+            >
               <el-icon><Present /></el-icon>
               <span>积分商城管理</span>
+            </el-menu-item>
+            <el-menu-item 
+              v-if="hasPermission('admin:view')"
+              index="/admin/admin-management"
+            >
+              <el-icon><User /></el-icon>
+              <span>账号管理</span>
             </el-menu-item>
           </el-menu>
         </nav>
@@ -50,15 +76,46 @@
 </template>
 
 <script setup>
-import { OfficeBuilding, Monitor, TrendCharts, Bell, Warning, Present } from '@element-plus/icons-vue';
-import { useRouter } from 'vue-router';
+import { ref, computed, onMounted } from 'vue';
+import { OfficeBuilding, Monitor, TrendCharts, Bell, Warning, Present, User } from '@element-plus/icons-vue';
+import { useRouter, useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useUserStore } from '@/store/user';
+import { getCurrentAdminInfo } from '@/api/admin';
 
 const router = useRouter();
+const route = useRoute();
 const userStore = useUserStore();
 
-// 退出登录
+const activeMenu = ref('/admin/room-management');
+
+const currentRoleName = computed(() => {
+  if (userStore.roles && userStore.roles.length > 0) {
+    return userStore.roles[0].roleName;
+  }
+  return '';
+});
+
+const hasPermission = (permissionCode) => {
+  return userStore.hasPermission(permissionCode);
+};
+
+const loadAdminPermissions = async () => {
+  if (userStore.userType === 'ADMIN' && userStore.permissions.length === 0) {
+    try {
+      const data = await getCurrentAdminInfo();
+      userStore.setPermissionData(data);
+    } catch (error) {
+      console.error('加载权限信息失败:', error);
+    }
+  }
+};
+
+onMounted(() => {
+  loadAdminPermissions();
+  activeMenu.value = route.path;
+});
+
 const handleLogout = () => {
   userStore.logout();
   ElMessage.success('退出登录成功');
@@ -98,6 +155,13 @@ const handleLogout = () => {
 .user-name {
   font-size: 16px;
   font-weight: bold;
+}
+
+.user-role {
+  font-size: 12px;
+  background-color: rgba(255, 255, 255, 0.2);
+  padding: 2px 8px;
+  border-radius: 4px;
 }
 
 .admin-content {
