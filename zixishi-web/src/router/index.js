@@ -150,6 +150,18 @@ const routes = [
         name: 'AdminManagement',
         component: () => import('../views/admin/AdminManagement.vue'),
         meta: { title: '账号管理', permission: 'admin:view' }
+      },
+      {
+        path: 'role-management',
+        name: 'RoleManagement',
+        component: () => import('../views/admin/RoleManagement.vue'),
+        meta: { title: '角色管理', permission: 'role:view' }
+      },
+      {
+        path: 'operation-logs',
+        name: 'OperationLogs',
+        component: () => import('../views/admin/OperationLogs.vue'),
+        meta: { title: '操作日志', permission: 'operation-log:view' }
       }
     ],
   },
