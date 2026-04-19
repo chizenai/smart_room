@@ -1,7 +1,7 @@
 package com.zixishi.server.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.zixishi.server.annotation.OperationLog;
+import com.zixishi.server.annotation.OpLog;
 import com.zixishi.server.annotation.RequiresPermission;
 import com.zixishi.server.common.R;
 import com.zixishi.server.context.UserContext;
@@ -81,7 +81,7 @@ public class AdminController {
 
     @PostMapping
     @RequiresPermission("admin:add")
-    @OperationLog(module = "账号管理", type = "新增", description = "新增管理员")
+    @OpLog(module = "账号管理", type = "新增", description = "新增管理员")
     public R<Admin> createAdmin(@RequestBody CreateAdminRequest request) {
         logger.info("Create admin request: username={}, name={}, roleCode={}", 
                 request.getUsername(), request.getName(), request.getRoleCode());
@@ -96,7 +96,7 @@ public class AdminController {
 
     @PutMapping("/{id}")
     @RequiresPermission("admin:edit")
-    @OperationLog(module = "账号管理", type = "修改", description = "修改管理员信息")
+    @OpLog(module = "账号管理", type = "修改", description = "修改管理员信息")
     public R<Admin> updateAdmin(@PathVariable Long id, @RequestBody UpdateAdminRequest request) {
         logger.info("Update admin request: id={}, name={}, roleCode={}, status={}",
                 id, request.getName(), request.getRoleCode(), request.getStatus());
@@ -111,7 +111,7 @@ public class AdminController {
 
     @PutMapping("/{id}/reset-password")
     @RequiresPermission("admin:reset-password")
-    @OperationLog(module = "账号管理", type = "重置密码", description = "重置管理员密码")
+    @OpLog(module = "账号管理", type = "重置密码", description = "重置管理员密码")
     public R<Void> resetPassword(@PathVariable Long id, @RequestBody ResetPasswordRequest request) {
         logger.info("Reset password request: adminId={}", id);
         try {
@@ -125,7 +125,7 @@ public class AdminController {
 
     @PutMapping("/{id}/toggle-status")
     @RequiresPermission("admin:toggle-status")
-    @OperationLog(module = "账号管理", type = "状态切换", description = "切换管理员状态")
+    @OpLog(module = "账号管理", type = "状态切换", description = "切换管理员状态")
     public R<Void> toggleStatus(@PathVariable Long id) {
         logger.info("Toggle admin status request: adminId={}", id);
         try {
@@ -139,7 +139,7 @@ public class AdminController {
 
     @DeleteMapping("/{id}")
     @RequiresPermission("admin:delete")
-    @OperationLog(module = "账号管理", type = "删除", description = "删除管理员")
+    @OpLog(module = "账号管理", type = "删除", description = "删除管理员")
     public R<Void> deleteAdmin(@PathVariable Long id) {
         logger.info("Delete admin request: adminId={}", id);
         try {
