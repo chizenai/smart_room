@@ -28,4 +28,12 @@ public class R<T> {
         r.setData(null);
         return r;
     }
+
+    public static <T> R<T> error(int code, String msg) {
+        R<T> r = new R<>();
+        r.setCode(code);
+        r.setMsg(msg);
+        r.setData(null);
+        return r;
+    }
 }
