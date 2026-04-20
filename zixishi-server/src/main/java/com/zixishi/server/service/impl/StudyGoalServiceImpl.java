@@ -225,7 +225,8 @@ public class StudyGoalServiceImpl extends ServiceImpl<StudyGoalMapper, StudyGoal
         int expiredCount = 0;
         
         for (Map<String, Object> detail : goalDetails) {
-            Integer status = (Integer) detail.get("status");
+            Number statusNum = (Number) detail.get("status");
+            Integer status = statusNum != null ? statusNum.intValue() : null;
             if (status != null) {
                 switch (status) {
                     case 1: activeCount++; break;
