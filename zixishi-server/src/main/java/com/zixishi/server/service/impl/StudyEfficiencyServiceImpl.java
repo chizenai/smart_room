@@ -84,7 +84,8 @@ public class StudyEfficiencyServiceImpl extends ServiceImpl<StudyEfficiencyMappe
         String bestDay = "周一";
         
         for (Map<String, Object> day : efficiencyByDayOfWeek) {
-            Double efficiency = (Double) day.get("avg_efficiency");
+            Number efficiencyNum = (Number) day.get("avg_efficiency");
+            Double efficiency = efficiencyNum != null ? efficiencyNum.doubleValue() : null;
             if (efficiency != null && efficiency > maxEfficiency) {
                 maxEfficiency = efficiency;
                 bestDay = (String) day.get("day_of_week");
@@ -103,10 +104,12 @@ public class StudyEfficiencyServiceImpl extends ServiceImpl<StudyEfficiencyMappe
         int bestHour = 9;
         
         for (Map<String, Object> hour : efficiencyByHour) {
-            Double efficiency = (Double) hour.get("avg_efficiency");
+            Number efficiencyNum = (Number) hour.get("avg_efficiency");
+            Double efficiency = efficiencyNum != null ? efficiencyNum.doubleValue() : null;
             if (efficiency != null && efficiency > maxEfficiency) {
                 maxEfficiency = efficiency;
-                bestHour = (Integer) hour.get("hour");
+                Number hourNum = (Number) hour.get("hour");
+                bestHour = hourNum != null ? hourNum.intValue() : 9;
             }
         }
         
@@ -119,7 +122,8 @@ public class StudyEfficiencyServiceImpl extends ServiceImpl<StudyEfficiencyMappe
         List<String> recommendations = new ArrayList<>();
         
         if (summary != null) {
-            Double avgEfficiency = (Double) summary.get("avg_efficiency");
+            Number avgEfficiencyNum = (Number) summary.get("avg_efficiency");
+            Double avgEfficiency = avgEfficiencyNum != null ? avgEfficiencyNum.doubleValue() : null;
             if (avgEfficiency != null) {
                 if (avgEfficiency >= 80) {
                     recommendations.add("您的学习效率很棒！继续保持良好的学习习惯。");
@@ -133,25 +137,36 @@ public class StudyEfficiencyServiceImpl extends ServiceImpl<StudyEfficiencyMappe
         
         if (efficiencyByHour != null && !efficiencyByHour.isEmpty()) {
             Map<String, Object> bestHour = efficiencyByHour.stream()
-                    .max(Comparator.comparing(h -> (Double) h.getOrDefault("avg_efficiency", 0.0)))
+                    .max(Comparator.comparing(h -> {
+                        Number n = (Number) h.getOrDefault("avg_efficiency", 0.0);
+                        return n != null ? n.doubleValue() : 0.0;
+                    }))
                     .orElse(null);
             if (bestHour != null) {
-                Integer hour = (Integer) bestHour.get("hour");
+                Number hourNum = (Number) bestHour.get("hour");
+                int hour = hourNum != null ? hourNum.intValue() : 9;
                 recommendations.add(String.format("您在%02d:00时段的学习效率最高，建议将重要任务安排在这个时段。", hour));
             }
             
             Map<String, Object> worstHour = efficiencyByHour.stream()
-                    .min(Comparator.comparing(h -> (Double) h.getOrDefault("avg_efficiency", 100.0)))
+                    .min(Comparator.comparing(h -> {
+                        Number n = (Number) h.getOrDefault("avg_efficiency", 100.0);
+                        return n != null ? n.doubleValue() : 100.0;
+                    }))
                     .orElse(null);
             if (worstHour != null) {
-                Integer hour = (Integer) worstHour.get("hour");
+                Number hourNum = (Number) worstHour.get("hour");
+                int hour = hourNum != null ? hourNum.intValue() : 9;
                 recommendations.add(String.format("您在%02d:00时段的学习效率较低，建议这段时间安排休息或简单任务。", hour));
             }
         }
         
         if (efficiencyByDayOfWeek != null && !efficiencyByDayOfWeek.isEmpty()) {
             Map<String, Object> bestDay = efficiencyByDayOfWeek.stream()
-                    .max(Comparator.comparing(d -> (Double) d.getOrDefault("avg_efficiency", 0.0)))
+                    .max(Comparator.comparing(d -> {
+                        Number n = (Number) d.getOrDefault("avg_efficiency", 0.0);
+                        return n != null ? n.doubleValue() : 0.0;
+                    }))
                     .orElse(null);
             if (bestDay != null) {
                 String dayName = (String) bestDay.get("day_of_week");

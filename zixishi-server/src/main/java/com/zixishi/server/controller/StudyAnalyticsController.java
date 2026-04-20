@@ -50,10 +50,10 @@ public class StudyAnalyticsController {
     @GetMapping("/efficiency/daily/{studentId}")
     public R<List<Map<String, Object>>> getDailyEfficiency(
             @PathVariable Long studentId,
-            @RequestParam String startDate,
-            @RequestParam String endDate) {
-        LocalDate start = LocalDate.parse(startDate);
-        LocalDate end = LocalDate.parse(endDate);
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        LocalDate end = endDate != null ? LocalDate.parse(endDate) : LocalDate.now();
+        LocalDate start = startDate != null ? LocalDate.parse(startDate) : end.minusDays(30);
         List<Map<String, Object>> result = studyEfficiencyService.getDailyEfficiency(studentId, start, end);
         return R.ok(result);
     }
@@ -61,10 +61,10 @@ public class StudyAnalyticsController {
     @GetMapping("/efficiency/summary/{studentId}")
     public R<Map<String, Object>> getEfficiencySummary(
             @PathVariable Long studentId,
-            @RequestParam String startDate,
-            @RequestParam String endDate) {
-        LocalDate start = LocalDate.parse(startDate);
-        LocalDate end = LocalDate.parse(endDate);
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        LocalDate end = endDate != null ? LocalDate.parse(endDate) : LocalDate.now();
+        LocalDate start = startDate != null ? LocalDate.parse(startDate) : end.minusDays(30);
         Map<String, Object> result = studyEfficiencyService.getEfficiencySummary(studentId, start, end);
         return R.ok(result);
     }
@@ -72,10 +72,10 @@ public class StudyAnalyticsController {
     @GetMapping("/efficiency/by-hour/{studentId}")
     public R<List<Map<String, Object>>> getEfficiencyByHour(
             @PathVariable Long studentId,
-            @RequestParam String startDate,
-            @RequestParam String endDate) {
-        LocalDate start = LocalDate.parse(startDate);
-        LocalDate end = LocalDate.parse(endDate);
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        LocalDate end = endDate != null ? LocalDate.parse(endDate) : LocalDate.now();
+        LocalDate start = startDate != null ? LocalDate.parse(startDate) : end.minusDays(30);
         List<Map<String, Object>> result = studyEfficiencyService.getEfficiencyByHour(studentId, start, end);
         return R.ok(result);
     }
@@ -83,10 +83,10 @@ public class StudyAnalyticsController {
     @GetMapping("/efficiency/by-day-of-week/{studentId}")
     public R<List<Map<String, Object>>> getEfficiencyByDayOfWeek(
             @PathVariable Long studentId,
-            @RequestParam String startDate,
-            @RequestParam String endDate) {
-        LocalDate start = LocalDate.parse(startDate);
-        LocalDate end = LocalDate.parse(endDate);
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        LocalDate end = endDate != null ? LocalDate.parse(endDate) : LocalDate.now();
+        LocalDate start = startDate != null ? LocalDate.parse(startDate) : end.minusDays(30);
         List<Map<String, Object>> result = studyEfficiencyService.getEfficiencyByDayOfWeek(studentId, start, end);
         return R.ok(result);
     }
