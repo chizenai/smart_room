@@ -5,8 +5,21 @@
       <div class="header-left">
         <el-button :icon="ArrowLeft" @click="handleBack">返回</el-button>
         <h2 class="page-title">{{ roomName }}</h2>
+        <el-tag v-if="autoRefreshEnabled" type="success" size="small" :effect="'dark'">
+          <el-icon><Refresh /></el-icon> 自动刷新中
+        </el-tag>
       </div>
       <div class="header-right">
+        <div class="refresh-controls">
+          <el-switch 
+            v-model="autoRefreshEnabled" 
+            active-text="自动刷新"
+            @change="toggleAutoRefresh"
+          />
+          <el-button :icon="Refresh" @click="manualRefresh" :loading="loading">
+            {{ loading ? '刷新中...' : '刷新' }}
+          </el-button>
+        </div>
         <el-tag type="info" size="large">
           共 {{ seatList.length }} 个座位 | 可用 {{ availableCount }} 个
         </el-tag>
@@ -281,12 +294,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, watch, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import {
   ArrowLeft, Calendar, Timer, Lightning, Sunny, Monitor,
-  Check, CircleCheck, Position, Star
+  Check, CircleCheck, Position, Star, Refresh
 } from '@element-plus/icons-vue';
 
 import { getSeatListByRoomId } from '@/api/seat';
@@ -306,6 +319,11 @@ const seatList = ref([]);
 const selectedSeatId = ref(null);
 const loading = ref(false);
 const submitting = ref(false);
+
+// 自动刷新相关
+const autoRefreshEnabled = ref(false);
+const autoRefreshInterval = ref(null);
+const REFRESH_INTERVAL = 10000; // 10秒刷新一次
 
 // 预约时间
 const selectedDate = ref('');
@@ -701,6 +719,51 @@ onMounted(async () => {
   // 获取学生兑换概览
   await fetchExchangeSummary();
 });
+
+// 页面卸载时清理定时器
+onUnmounted(() => {
+  if (autoRefreshInterval.value) {
+    clearInterval(autoRefreshInterval.value);
+    autoRefreshInterval.value = null;
+  }
+});
+
+// 自动刷新切换
+const toggleAutoRefresh = (val) => {
+  if (val) {
+    startAutoRefresh();
+    ElMessage.success('已开启自动刷新，每10秒更新一次座位状态');
+  } else {
+    stopAutoRefresh();
+    ElMessage.info('已关闭自动刷新');
+  }
+};
+
+// 开始自动刷新
+const startAutoRefresh = () => {
+  if (autoRefreshInterval.value) {
+    clearInterval(autoRefreshInterval.value);
+  }
+  autoRefreshInterval.value = setInterval(() => {
+    if (!loading.value) {
+      fetchSeatList();
+    }
+  }, REFRESH_INTERVAL);
+};
+
+// 停止自动刷新
+const stopAutoRefresh = () => {
+  if (autoRefreshInterval.value) {
+    clearInterval(autoRefreshInterval.value);
+    autoRefreshInterval.value = null;
+  }
+};
+
+// 手动刷新
+const manualRefresh = async () => {
+  await fetchSeatList();
+  ElMessage.success('座位状态已更新');
+};
 </script>
 
 <style scoped>
@@ -723,6 +786,18 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.refresh-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .page-title {
