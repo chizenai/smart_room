@@ -67,6 +67,12 @@ const routes = [
         meta: { title: '学习统计' }
       },
       {
+        path: 'study-goals',
+        name: 'StudyGoals',
+        component: () => import('../views/student/StudyGoals.vue'),
+        meta: { title: '学习目标' }
+      },
+      {
         path: 'study-ranking',
         name: 'StudyRanking',
         component: () => import('../views/student/StudyRanking.vue'),
