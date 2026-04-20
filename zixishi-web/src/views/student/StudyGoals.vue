@@ -268,7 +268,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Flag, CircleCheck, Coin, Plus, Refresh, Calendar, Clock } from '@element-plus/icons-vue';
-import { getGoalList, getGoalDetails, createGoal, updateGoal, deleteGoal, getGoalProgress } from '@/api/studyGoal';
+import { getGoalList, getGoalDetails, createGoal, updateGoal, deleteGoal as deleteGoalApi, getGoalProgress } from '@/api/studyGoal';
 import { useUserStore } from '@/store/user';
 
 const userStore = useUserStore();
@@ -447,7 +447,7 @@ const deleteGoal = async (goal) => {
       type: 'warning'
     });
     
-    await deleteGoal(goal.id);
+    await deleteGoalApi(goal.id);
     ElMessage.success('目标已删除');
     fetchGoals();
   } catch (e) {
