@@ -184,7 +184,7 @@
             placeholder="选择开始日期"
             value-format="YYYY-MM-DD"
             :disabled-date="disabledStartDate"
-            placement="bottom-start"
+            placement="bottom-end"
             style="width: 100%"
           />
         </el-form-item>
@@ -196,7 +196,7 @@
             placeholder="选择结束日期"
             value-format="YYYY-MM-DD"
             :disabled-date="disabledEndDate"
-            placement="bottom-start"
+            placement="bottom-end"
             style="width: 100%"
           />
         </el-form-item>
@@ -524,6 +524,19 @@ const deleteGoal = async (goal) => {
   }
 };
 
+const resetGoalForm = () => {
+  goalForm.value = {
+    goalType: '',
+    targetValue: null,
+    startDate: '',
+    endDate: '',
+    description: ''
+  };
+  if (goalFormRef.value) {
+    goalFormRef.value.resetFields();
+  }
+};
+
 const submitGoal = async () => {
   if (!goalFormRef.value) return;
   
@@ -547,6 +560,7 @@ const submitGoal = async () => {
       
       showCreateDialog.value = false;
       editingGoal.value = null;
+      resetGoalForm();
       fetchGoals();
     } catch (e) {
       console.error('提交目标失败', e);
@@ -767,6 +781,12 @@ onMounted(() => {
   font-size: 12px;
   color: #909399;
   margin-top: 8px;
+}
+
+.range-hint {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 4px;
 }
 
 .left-align-input :deep(.el-input__inner) {
