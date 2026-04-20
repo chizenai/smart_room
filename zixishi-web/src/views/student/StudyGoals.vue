@@ -186,7 +186,7 @@
             placeholder="选择开始日期"
             value-format="YYYY-MM-DD"
             :disabled-date="disabledStartDate"
-            placement="bottom-end"
+            placement="right"
             style="width: 100%"
           />
         </el-form-item>
@@ -198,7 +198,7 @@
             placeholder="选择结束日期"
             value-format="YYYY-MM-DD"
             :disabled-date="disabledEndDate"
-            placement="bottom-end"
+            placement="right"
             style="width: 100%"
           />
         </el-form-item>
