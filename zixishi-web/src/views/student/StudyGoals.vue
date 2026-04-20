@@ -6,7 +6,7 @@
       <el-card class="overview-card">
         <div class="card-content">
           <div class="card-icon" style="background: linear-gradient(135deg, #409eff, #66b1ff);">
-            <el-icon size="28"><Target /></el-icon>
+            <el-icon size="28"><Flag /></el-icon>
           </div>
           <div class="card-info">
             <div class="card-value">{{ goalDetails.activeCount || 0 }}</div>
@@ -267,7 +267,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Target, CircleCheck, Coin, Plus, Refresh, Calendar, Clock } from '@element-plus/icons-vue';
+import { Flag, CircleCheck, Coin, Plus, Refresh, Calendar, Clock } from '@element-plus/icons-vue';
 import { getGoalList, getGoalDetails, createGoal, updateGoal, deleteGoal, getGoalProgress } from '@/api/studyGoal';
 import { useUserStore } from '@/store/user';
 
