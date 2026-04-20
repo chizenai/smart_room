@@ -171,9 +171,11 @@
             @blur="clampTargetValue"
             @change="clampTargetValue"
           />
-          <div class="form-hint">{{ getTargetHint(goalForm.goalType) }}</div>
-          <div v-if="goalForm.goalType" class="range-hint">
-            范围：{{ getTargetMin(goalForm.goalType) }} - {{ getTargetMax(goalForm.goalType) }}
+          <div class="form-hint-group">
+            <span class="form-hint-item">{{ getTargetHint(goalForm.goalType) }}</span>
+            <span v-if="goalForm.goalType" class="form-hint-item">
+              范围：{{ getTargetMin(goalForm.goalType) }} - {{ getTargetMax(goalForm.goalType) }}
+            </span>
           </div>
         </el-form-item>
 
@@ -777,16 +779,18 @@ onMounted(() => {
   gap: 6px;
 }
 
-.form-hint {
+.form-hint-group {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
   font-size: 12px;
   color: #909399;
-  margin-top: 8px;
+  gap: 4px;
 }
 
-.range-hint {
+.form-hint-item {
   font-size: 12px;
   color: #909399;
-  margin-top: 4px;
 }
 
 .left-align-input :deep(.el-input__inner) {
