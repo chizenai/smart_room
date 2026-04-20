@@ -165,9 +165,11 @@
             :min="getTargetMin(goalForm.goalType)" 
             :max="getTargetMax(goalForm.goalType)"
             :controls="false"
+            :precision="0"
             style="width: 100%"
             class="left-align-input"
             @blur="clampTargetValue"
+            @change="clampTargetValue"
           />
           <div class="form-hint">{{ getTargetHint(goalForm.goalType) }}</div>
           <div v-if="goalForm.goalType" class="range-hint">
@@ -182,6 +184,7 @@
             placeholder="选择开始日期"
             value-format="YYYY-MM-DD"
             :disabled-date="disabledStartDate"
+            placement="bottom-start"
             style="width: 100%"
           />
         </el-form-item>
@@ -193,6 +196,7 @@
             placeholder="选择结束日期"
             value-format="YYYY-MM-DD"
             :disabled-date="disabledEndDate"
+            placement="bottom-start"
             style="width: 100%"
           />
         </el-form-item>
@@ -335,8 +339,8 @@ const clampTargetValue = () => {
 const goalRules = {
   goalType: [{ required: true, message: '请选择目标类型', trigger: 'change' }],
   targetValue: [
-    { required: true, message: '请输入目标值', trigger: 'blur' },
-    { validator: validateTargetRange, trigger: 'blur' }
+    { required: true, message: '请输入目标值', trigger: ['blur', 'change'] },
+    { validator: validateTargetRange, trigger: ['blur', 'change'] }
   ],
   startDate: [{ required: true, message: '请选择开始日期', trigger: 'change' }],
   endDate: [{ required: true, message: '请选择结束日期', trigger: 'change' }]
