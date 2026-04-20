@@ -162,10 +162,11 @@
         <el-form-item label="目标值" prop="targetValue">
           <el-input-number 
             v-model="goalForm.targetValue" 
-            :min="1" 
-            :max="9999"
+            :min="getTargetMin(goalForm.goalType)" 
+            :max="getTargetMax(goalForm.goalType)"
             :controls="false"
             style="width: 100%"
+            class="left-align-input"
           />
           <div class="form-hint">{{ getTargetHint(goalForm.goalType) }}</div>
         </el-form-item>
@@ -387,6 +388,28 @@ const getTargetHint = (type) => {
     'MONTHLY_MINUTES': '单位：分钟，建议每月学习 2400-6000 分钟'
   };
   return hints[type] || '';
+};
+
+const getTargetMin = (type) => {
+  if (type === 'WEEKLY_DAYS') {
+    return 1;
+  }
+  return 1;
+};
+
+const getTargetMax = (type) => {
+  switch (type) {
+    case 'WEEKLY_DAYS':
+      return 7;
+    case 'DAILY_MINUTES':
+      return 1440;
+    case 'WEEKLY_MINUTES':
+      return 10080;
+    case 'MONTHLY_MINUTES':
+      return 43200;
+    default:
+      return 9999;
+  }
 };
 
 const disabledStartDate = (time) => {
@@ -700,6 +723,22 @@ onMounted(() => {
   font-size: 12px;
   color: #909399;
   margin-top: 8px;
+}
+
+.left-align-input :deep(.el-input__inner) {
+  text-align: left !important;
+}
+
+:deep(.el-form-item__content) {
+  justify-content: flex-start;
+}
+
+:deep(.el-date-editor) {
+  width: 100% !important;
+}
+
+:deep(.el-select) {
+  width: 100% !important;
 }
 
 .progress-detail {
