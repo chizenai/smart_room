@@ -167,8 +167,12 @@
             :controls="false"
             style="width: 100%"
             class="left-align-input"
+            @blur="clampTargetValue"
           />
           <div class="form-hint">{{ getTargetHint(goalForm.goalType) }}</div>
+          <div v-if="goalForm.goalType" class="range-hint">
+            范围：{{ getTargetMin(goalForm.goalType) }} - {{ getTargetMax(goalForm.goalType) }}
+          </div>
         </el-form-item>
 
         <el-form-item label="开始日期" prop="startDate">
@@ -295,9 +299,45 @@ const goalForm = ref({
   description: ''
 });
 
+const validateTargetRange = (rule, value, callback) => {
+  if (value === null || value === undefined || value === '') {
+    callback(new Error('请输入目标值'));
+    return;
+  }
+  const min = getTargetMin(goalForm.value.goalType);
+  const max = getTargetMax(goalForm.value.goalType);
+  if (value < min || value > max) {
+    callback(new Error(`目标值必须在 ${min} - ${max} 之间`));
+    return;
+  }
+  callback();
+};
+
+const clampTargetValue = () => {
+  if (goalForm.value.targetValue === null || goalForm.value.targetValue === undefined) return;
+  const min = getTargetMin(goalForm.value.goalType);
+  const max = getTargetMax(goalForm.value.goalType);
+  let value = parseInt(goalForm.value.targetValue);
+  if (isNaN(value)) {
+    value = min;
+  }
+  if (value < min) {
+    goalForm.value.targetValue = min;
+    ElMessage.warning(`目标值不能小于 ${min}，已自动修正`);
+  } else if (value > max) {
+    goalForm.value.targetValue = max;
+    ElMessage.warning(`目标值不能大于 ${max}，已自动修正`);
+  } else {
+    goalForm.value.targetValue = value;
+  }
+};
+
 const goalRules = {
   goalType: [{ required: true, message: '请选择目标类型', trigger: 'change' }],
-  targetValue: [{ required: true, message: '请输入目标值', trigger: 'blur' }],
+  targetValue: [
+    { required: true, message: '请输入目标值', trigger: 'blur' },
+    { validator: validateTargetRange, trigger: 'blur' }
+  ],
   startDate: [{ required: true, message: '请选择开始日期', trigger: 'change' }],
   endDate: [{ required: true, message: '请选择结束日期', trigger: 'change' }]
 };

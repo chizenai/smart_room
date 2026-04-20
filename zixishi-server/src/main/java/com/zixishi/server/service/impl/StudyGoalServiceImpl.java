@@ -215,18 +215,17 @@ public class StudyGoalServiceImpl extends ServiceImpl<StudyGoalMapper, StudyGoal
 
     @Override
     public Map<String, Object> getGoalDetails(Long studentId) {
-        List<Map<String, Object>> goalDetails = studyGoalMapper.findGoalDetailsByStudentId(studentId);
+        List<StudyGoal> goals = studyGoalMapper.findActiveGoalsByStudentId(studentId);
         
         Map<String, Object> result = new HashMap<>();
-        result.put("goals", goalDetails);
+        result.put("goals", goals);
         
         int activeCount = 0;
         int completedCount = 0;
         int expiredCount = 0;
         
-        for (Map<String, Object> detail : goalDetails) {
-            Number statusNum = (Number) detail.get("status");
-            Integer status = statusNum != null ? statusNum.intValue() : null;
+        for (StudyGoal goal : goals) {
+            Integer status = goal.getStatus();
             if (status != null) {
                 switch (status) {
                     case 1: activeCount++; break;
