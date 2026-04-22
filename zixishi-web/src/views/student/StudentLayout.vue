@@ -72,6 +72,18 @@
               <span>消息中心</span>
               <el-badge v-if="unreadCount > 0" :value="unreadCount" class="menu-badge" />
             </el-menu-item>
+            <el-menu-item index="/student/study-groups">
+              <el-icon><User /></el-icon>
+              <span>学习小组</span>
+            </el-menu-item>
+            <el-menu-item index="/student/seat-share">
+              <el-icon><Share /></el-icon>
+              <span>座位分享</span>
+            </el-menu-item>
+            <el-menu-item index="/student/study-posts">
+              <el-icon><ChatDotRound /></el-icon>
+              <span>学习动态</span>
+            </el-menu-item>
           </el-menu>
         </nav>
       </aside>
@@ -122,7 +134,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { OfficeBuilding, Star, Document, Bell, TrendCharts, Trophy, Check, Coin, Present, Shop, Flag } from '@element-plus/icons-vue';
+import { OfficeBuilding, Star, Document, Bell, TrendCharts, Trophy, Check, Coin, Present, Shop, Flag, User, Share, ChatDotRound } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useUserStore } from '@/store/user';

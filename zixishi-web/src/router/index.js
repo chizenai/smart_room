@@ -101,6 +101,24 @@ const routes = [
         name: 'PointsRanking',
         component: () => import('../views/student/PointsRanking.vue'),
         meta: { title: '积分排行榜' }
+      },
+      {
+        path: 'study-groups',
+        name: 'StudyGroups',
+        component: () => import('../views/student/StudyGroups.vue'),
+        meta: { title: '学习小组' }
+      },
+      {
+        path: 'seat-share',
+        name: 'SeatShare',
+        component: () => import('../views/student/SeatShare.vue'),
+        meta: { title: '座位分享' }
+      },
+      {
+        path: 'study-posts',
+        name: 'StudyPosts',
+        component: () => import('../views/student/StudyPosts.vue'),
+        meta: { title: '学习动态' }
       }
     ],
   },
