@@ -42,14 +42,52 @@
           </div>
 
           <div v-else class="posts-list">
-            <PostItem 
+            <div 
               v-for="post in publicPosts" 
               :key="post.id" 
-              :post="post"
-              @like="handleLike"
-              @comment="handleComment"
-              @share="handleShare"
-            />
+              class="post-item"
+            >
+              <div class="post-header">
+                <div class="post-author">
+                  <el-avatar :size="40">
+                    <el-icon :size="24"><User /></el-icon>
+                  </el-avatar>
+                  <div class="author-info">
+                    <span class="author-name">用户 {{ post.studentId }}</span>
+                    <span class="post-time">{{ post.createTime }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="post-content">
+                <el-tag v-if="post.contentType && post.contentType !== 'TEXT'" type="info" size="small" class="content-type">
+                  {{ getContentTypeLabel(post.contentType) }}
+                </el-tag>
+                <p>{{ post.content }}</p>
+                
+                <div v-if="post.studyMinutes || post.studyContent" class="checkin-info">
+                  <el-tag type="success" size="small">
+                    学习了 {{ post.studyMinutes || 0 }} 分钟
+                  </el-tag>
+                  <span v-if="post.studyContent" class="study-content">{{ post.studyContent }}</span>
+                </div>
+              </div>
+
+              <div class="post-actions">
+                <div class="action-item" @click="handleLike(post)">
+                  <el-icon><Heart /></el-icon>
+                  <span>{{ post.likeCount || 0 }}</span>
+                </div>
+                <div class="action-item" @click="handleComment(post)">
+                  <el-icon><ChatDotRound /></el-icon>
+                  <span>{{ post.commentCount || 0 }}</span>
+                </div>
+                <div class="action-item" @click="handleShare(post)">
+                  <el-icon><Share /></el-icon>
+                  <span>{{ post.shareCount || 0 }}</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div v-if="hasMorePublic" class="load-more">
@@ -72,14 +110,52 @@
           </div>
 
           <div v-else class="posts-list">
-            <PostItem 
+            <div 
               v-for="post in followingPosts" 
               :key="post.id" 
-              :post="post"
-              @like="handleLike"
-              @comment="handleComment"
-              @share="handleShare"
-            />
+              class="post-item"
+            >
+              <div class="post-header">
+                <div class="post-author">
+                  <el-avatar :size="40">
+                    <el-icon :size="24"><User /></el-icon>
+                  </el-avatar>
+                  <div class="author-info">
+                    <span class="author-name">用户 {{ post.studentId }}</span>
+                    <span class="post-time">{{ post.createTime }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="post-content">
+                <el-tag v-if="post.contentType && post.contentType !== 'TEXT'" type="info" size="small" class="content-type">
+                  {{ getContentTypeLabel(post.contentType) }}
+                </el-tag>
+                <p>{{ post.content }}</p>
+                
+                <div v-if="post.studyMinutes || post.studyContent" class="checkin-info">
+                  <el-tag type="success" size="small">
+                    学习了 {{ post.studyMinutes || 0 }} 分钟
+                  </el-tag>
+                  <span v-if="post.studyContent" class="study-content">{{ post.studyContent }}</span>
+                </div>
+              </div>
+
+              <div class="post-actions">
+                <div class="action-item" @click="handleLike(post)">
+                  <el-icon><Heart /></el-icon>
+                  <span>{{ post.likeCount || 0 }}</span>
+                </div>
+                <div class="action-item" @click="handleComment(post)">
+                  <el-icon><ChatDotRound /></el-icon>
+                  <span>{{ post.commentCount || 0 }}</span>
+                </div>
+                <div class="action-item" @click="handleShare(post)">
+                  <el-icon><Share /></el-icon>
+                  <span>{{ post.shareCount || 0 }}</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div v-if="hasMoreFollowing" class="load-more">
@@ -102,15 +178,64 @@
           </div>
 
           <div v-else class="posts-list">
-            <PostItem 
+            <div 
               v-for="post in myPosts" 
               :key="post.id" 
-              :post="post"
-              @like="handleLike"
-              @comment="handleComment"
-              @share="handleShare"
-              @delete="handleDelete"
-            />
+              class="post-item"
+            >
+              <div class="post-header">
+                <div class="post-author">
+                  <el-avatar :size="40">
+                    <el-icon :size="24"><User /></el-icon>
+                  </el-avatar>
+                  <div class="author-info">
+                    <span class="author-name">用户 {{ post.studentId }}</span>
+                    <span class="post-time">{{ post.createTime }}</span>
+                  </div>
+                </div>
+                <el-dropdown>
+                  <span class="more-icon">
+                    <el-icon><MoreFilled /></el-icon>
+                  </span>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item @click="handleDelete(post)">
+                        删除
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </div>
+
+              <div class="post-content">
+                <el-tag v-if="post.contentType && post.contentType !== 'TEXT'" type="info" size="small" class="content-type">
+                  {{ getContentTypeLabel(post.contentType) }}
+                </el-tag>
+                <p>{{ post.content }}</p>
+                
+                <div v-if="post.studyMinutes || post.studyContent" class="checkin-info">
+                  <el-tag type="success" size="small">
+                    学习了 {{ post.studyMinutes || 0 }} 分钟
+                  </el-tag>
+                  <span v-if="post.studyContent" class="study-content">{{ post.studyContent }}</span>
+                </div>
+              </div>
+
+              <div class="post-actions">
+                <div class="action-item" @click="handleLike(post)">
+                  <el-icon><Heart /></el-icon>
+                  <span>{{ post.likeCount || 0 }}</span>
+                </div>
+                <div class="action-item" @click="handleComment(post)">
+                  <el-icon><ChatDotRound /></el-icon>
+                  <span>{{ post.commentCount || 0 }}</span>
+                </div>
+                <div class="action-item" @click="handleShare(post)">
+                  <el-icon><Share /></el-icon>
+                  <span>{{ post.shareCount || 0 }}</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div v-if="hasMoreMy" class="load-more">
@@ -231,114 +356,14 @@ const commentsLoading = ref(false);
 const newComment = ref('');
 const commenting = ref(false);
 
-const PostItem = {
-  name: 'PostItem',
-  props: {
-    post: {
-      type: Object,
-      required: true
-    }
-  },
-  emits: ['like', 'comment', 'share', 'delete'],
-  setup(props, { emit }) {
-    const isLiked = ref(false);
-    const likeCount = ref(props.post.likeCount || 0);
-
-    const handleLike = () => {
-      emit('like', props.post);
-    };
-
-    const handleComment = () => {
-      emit('comment', props.post);
-    };
-
-    const handleShare = () => {
-      emit('share', props.post);
-    };
-
-    const handleDelete = () => {
-      emit('delete', props.post);
-    };
-
-    const getContentTypeLabel = (type) => {
-      const labels = {
-        'TEXT': '动态',
-        'RICH': '富文本',
-        'CHECKIN': '打卡',
-        'SHARE': '分享'
-      };
-      return labels[type] || '动态';
-    };
-
-    return {
-      isLiked,
-      likeCount,
-      handleLike,
-      handleComment,
-      handleShare,
-      handleDelete,
-      getContentTypeLabel,
-      User,
-      ChatDotRound,
-      Share,
-      Heart,
-      MoreFilled
-    };
-  },
-  template: `
-    <div class="post-item">
-      <div class="post-header">
-        <div class="post-author">
-          <el-avatar :size="40">
-            <el-icon :size="24"><User /></el-icon>
-          </el-avatar>
-          <div class="author-info">
-            <span class="author-name">用户 {{ post.studentId }}</span>
-            <span class="post-time">{{ post.createTime }}</span>
-          </div>
-        </div>
-        <el-dropdown v-if="post.studentId === $store?.useUserStore?.userId || !$store">
-          <el-icon class="more-icon"><MoreFilled /></el-icon>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item @click="handleDelete" v-if="post.studentId === $store?.useUserStore?.userId || !$store">
-                删除
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
-
-      <div class="post-content">
-        <el-tag v-if="post.contentType && post.contentType !== 'TEXT'" type="info" size="small" class="content-type">
-          {{ getContentTypeLabel(post.contentType) }}
-        </el-tag>
-        <p>{{ post.content }}</p>
-        
-        <div v-if="post.studyMinutes || post.studyContent" class="checkin-info">
-          <el-tag type="success" size="small">
-            学习了 {{ post.studyMinutes || 0 }} 分钟
-          </el-tag>
-          <span v-if="post.studyContent" class="study-content">{{ post.studyContent }}</span>
-        </div>
-      </div>
-
-      <div class="post-actions">
-        <div class="action-item" @click="handleLike">
-          <el-icon :class="{ 'liked': isLiked }"><Heart /></el-icon>
-          <span>{{ likeCount }}</span>
-        </div>
-        <div class="action-item" @click="handleComment">
-          <el-icon><ChatDotRound /></el-icon>
-          <span>{{ post.commentCount || 0 }}</span>
-        </div>
-        <div class="action-item" @click="handleShare">
-          <el-icon><Share /></el-icon>
-          <span>{{ post.shareCount || 0 }}</span>
-        </div>
-      </div>
-    </div>
-  `
+const getContentTypeLabel = (type) => {
+  const labels = {
+    'TEXT': '动态',
+    'RICH': '富文本',
+    'CHECKIN': '打卡',
+    'SHARE': '分享'
+  };
+  return labels[type] || '动态';
 };
 
 const fetchPublicPosts = async (page = 1, append = false) => {
@@ -717,11 +742,6 @@ onMounted(() => {
 
 .action-item:hover {
   color: #409eff;
-}
-
-.action-item .liked {
-  color: #f56c6c;
-  fill: #f56c6c;
 }
 
 .load-more {
