@@ -75,7 +75,7 @@
 
               <div class="post-actions">
                 <div class="action-item" @click="handleLike(post)">
-                  <el-icon><Heart /></el-icon>
+                  <el-icon><Star /></el-icon>
                   <span>{{ post.likeCount || 0 }}</span>
                 </div>
                 <div class="action-item" @click="handleComment(post)">
@@ -143,7 +143,7 @@
 
               <div class="post-actions">
                 <div class="action-item" @click="handleLike(post)">
-                  <el-icon><Heart /></el-icon>
+                  <el-icon><Star /></el-icon>
                   <span>{{ post.likeCount || 0 }}</span>
                 </div>
                 <div class="action-item" @click="handleComment(post)">
@@ -223,7 +223,7 @@
 
               <div class="post-actions">
                 <div class="action-item" @click="handleLike(post)">
-                  <el-icon><Heart /></el-icon>
+                  <el-icon><Star /></el-icon>
                   <span>{{ post.likeCount || 0 }}</span>
                 </div>
                 <div class="action-item" @click="handleComment(post)">
@@ -309,7 +309,7 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Loading, User, ChatDotRound, Share, Heart, MoreFilled } from '@element-plus/icons-vue';
+import { Loading, User, ChatDotRound, Share, Star, MoreFilled } from '@element-plus/icons-vue';
 import { 
   getPublicPosts, 
   getFollowingPosts, 
