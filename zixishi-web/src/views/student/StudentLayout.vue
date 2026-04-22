@@ -309,10 +309,24 @@ onMounted(() => {
   width: 200px;
   background-color: #545c64;
   color: white;
+  overflow-y: auto;
 }
 
 .student-nav {
   padding: 20px 0;
+}
+
+.student-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.student-sidebar::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.3);
+  border-radius: 3px;
+}
+
+.student-sidebar::-webkit-scrollbar-track {
+  background-color: transparent;
 }
 
 .student-menu {
