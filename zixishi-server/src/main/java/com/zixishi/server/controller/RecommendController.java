@@ -5,6 +5,7 @@ import com.zixishi.server.entity.UserPreference;
 import com.zixishi.server.service.*;
 import com.zixishi.server.vo.RecommendSeatVO;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/recommend")
 public class RecommendController {
@@ -45,8 +47,26 @@ public class RecommendController {
                                                       @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate date, 
                                                       @RequestParam @DateTimeFormat(pattern = "HH:mm") LocalTime startTime, 
                                                       @RequestParam @DateTimeFormat(pattern = "HH:mm") LocalTime endTime) {
-        List<RecommendSeatVO> recommendSeats = recommendService.recommendSeats(studentId, date, startTime, endTime);
-        return R.ok(recommendSeats);
+        try {
+            if (studentId == null) {
+                return R.error("studentId不能为空");
+            }
+            if (date == null) {
+                date = LocalDate.now();
+            }
+            if (startTime == null) {
+                startTime = LocalTime.now();
+            }
+            if (endTime == null) {
+                endTime = startTime.plusHours(2);
+            }
+            
+            List<RecommendSeatVO> recommendSeats = recommendService.recommendSeats(studentId, date, startTime, endTime);
+            return R.ok(recommendSeats);
+        } catch (Exception e) {
+            log.error("获取推荐座位失败: studentId={}", studentId, e);
+            return R.error("获取推荐座位失败：" + e.getMessage());
+        }
     }
 
     // 获取用户偏好
