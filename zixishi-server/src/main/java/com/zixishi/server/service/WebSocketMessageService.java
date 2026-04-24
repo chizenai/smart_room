@@ -1,5 +1,7 @@
 package com.zixishi.server.service;
 
+import com.zixishi.server.entity.ChatMessage;
+import com.zixishi.server.entity.ChatSession;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 

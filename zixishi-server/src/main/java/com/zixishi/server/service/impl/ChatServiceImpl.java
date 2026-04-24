@@ -340,7 +340,7 @@ public class ChatServiceImpl extends ServiceImpl<ChatSessionMapper, ChatSession>
         }
 
         Student user2 = studentMapper.selectById(user2Id);
-        String sessionName = user2 != null ? user2.getNickname() : "用户" + user2Id;
+        String sessionName = user2 != null ? user2.getName() : "用户" + user2Id;
 
         ChatSession session = new ChatSession();
         session.setSessionType("PRIVATE");

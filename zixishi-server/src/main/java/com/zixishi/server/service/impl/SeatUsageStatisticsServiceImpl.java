@@ -111,7 +111,7 @@ public class SeatUsageStatisticsServiceImpl extends ServiceImpl<SeatUsageStatist
 
             // 计算平均停留时间
             if (stats.stayCount > 0) {
-                statistic.setAverageStayMinutes(stats.totalStayMinutes / stats.stayCount);
+                statistic.setAverageStayMinutes((int)(stats.totalStayMinutes / stats.stayCount));
             } else {
                 statistic.setAverageStayMinutes(0);
             }
