@@ -230,11 +230,13 @@ import { useUserStore } from '@/store/user';
 import {
   getDailyTasks,
   claimTaskReward,
-  getAchievementList,
-  getUnlockedAchievements,
-  claimAchievementReward,
   getTaskStatistics
 } from '@/api/tasks';
+import {
+  getAchievementList,
+  getUnlockedAchievements,
+  claimAchievementReward
+} from '@/api/achievement';
 
 const userStore = useUserStore();
 const userId = computed(() => userStore.userId);
