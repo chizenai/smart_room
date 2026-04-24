@@ -288,7 +288,7 @@ import { useUserStore } from '@/store/user';
 import {
   getMySessions,
   getSessionMessages,
-  sendMessage,
+  sendMessage as sendMessageApi,
   markMessagesAsRead,
   toggleMute,
   toggleTop,
@@ -418,7 +418,7 @@ const sendMessage = async () => {
   
   sending.value = true;
   try {
-    const result = await sendMessage(
+    const result = await sendMessageApi(
       currentSession.value.sessionId,
       userId.value,
       'TEXT',
