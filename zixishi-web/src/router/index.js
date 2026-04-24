@@ -119,6 +119,30 @@ const routes = [
         name: 'StudyPosts',
         component: () => import('../views/student/StudyPosts.vue'),
         meta: { title: '学习动态' }
+      },
+      {
+        path: 'chat',
+        name: 'Chat',
+        component: () => import('../views/student/Chat.vue'),
+        meta: { title: '消息聊天' }
+      },
+      {
+        path: 'tasks',
+        name: 'Tasks',
+        component: () => import('../views/student/Tasks.vue'),
+        meta: { title: '积分任务' }
+      },
+      {
+        path: 'achievements',
+        name: 'Achievements',
+        component: () => import('../views/student/Achievements.vue'),
+        meta: { title: '成就系统' }
+      },
+      {
+        path: 'lottery',
+        name: 'Lottery',
+        component: () => import('../views/student/Lottery.vue'),
+        meta: { title: '积分抽奖' }
       }
     ],
   },
