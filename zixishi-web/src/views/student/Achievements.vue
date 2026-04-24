@@ -35,7 +35,7 @@
       
       <div class="stat-card">
         <div class="stat-icon" style="background: linear-gradient(135deg, #67c23a, #85ce61);">
-          <el-icon size="24"><DataAnalysis /></el-icon>
+          <el-icon size="24"><TrendCharts /></el-icon>
         </div>
         <div class="stat-info">
           <div class="stat-value">{{ progressRate }}%</div>
@@ -168,7 +168,7 @@ import {
   Trophy,
   Lock,
   Coin,
-  DataAnalysis,
+  TrendCharts,
   Loading,
   User,
   Star,
