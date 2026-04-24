@@ -6,7 +6,7 @@
       <el-card class="overview-card">
         <div class="card-content">
           <div class="card-icon" style="background: linear-gradient(135deg, #409eff, #66b1ff);">
-            <el-icon size="28"><List /></el-icon>
+            <el-icon size="28"><Tickets /></el-icon>
           </div>
           <div class="card-info">
             <div class="card-value">{{ todayTasks.completed }} / {{ todayTasks.total }}</div>
@@ -217,7 +217,7 @@ import { ref, computed, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
 import {
   Loading,
-  List,
+  Tickets,
   Coin,
   Trophy,
   Calendar,
@@ -264,7 +264,7 @@ const getTaskIcon = (taskCode) => {
     'first_reservation': Star,
     'first_group': User
   };
-  return iconMap[taskCode] || List;
+  return iconMap[taskCode] || Tickets;
 };
 
 const getProgressPercentage = (task) => {

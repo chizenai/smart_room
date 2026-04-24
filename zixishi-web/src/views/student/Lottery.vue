@@ -51,7 +51,7 @@
           
           <div class="lottery-pointer" :class="{ spinning: isSpinning }">
             <el-icon :size="40" color="#ff6b6b">
-              <ArrowUp />
+              <Star />
             </el-icon>
           </div>
         </div>
@@ -189,7 +189,7 @@
       <div class="result-content">
         <div class="result-icon" :class="{ winning: isWinning }">
           <el-icon :size="60">
-            <component :is="isWinning ? Trophy : Emoji" />
+            <component :is="isWinning ? Trophy : Warning" />
           </el-icon>
         </div>
         <div class="result-info">
@@ -222,14 +222,12 @@ import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import {
   Present,
-  ArrowUp,
   ArrowRight,
   Trophy,
   Coin,
   Star,
   Warning,
   Document,
-  Emoji,
   Refresh
 } from '@element-plus/icons-vue';
 import { useUserStore } from '@/store/user';
@@ -294,7 +292,7 @@ const getPrizeIcon = (type) => {
     'BADGE': Star,
     'COUPON': Document,
     'PHYSICAL': Present,
-    'THANK_YOU': Emoji
+    'THANK_YOU': Warning
   };
   return iconMap[type] || Coin;
 };
