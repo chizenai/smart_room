@@ -33,8 +33,8 @@ public class WebSocketHandshakeInterceptor implements HandshakeInterceptor {
                 }
             }
             
-            if (token != null && jwtUtils.validateToken(token)) {
-                Long studentId = jwtUtils.getStudentIdFromToken(token);
+            if (token != null && !jwtUtils.isTokenExpired(token)) {
+                Long studentId = jwtUtils.getUserIdFromToken(token);
                 attributes.put("studentId", studentId);
                 log.info("WebSocket连接成功，学生ID: {}", studentId);
                 return true;
