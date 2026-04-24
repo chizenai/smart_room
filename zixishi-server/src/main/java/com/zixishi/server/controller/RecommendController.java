@@ -5,6 +5,7 @@ import com.zixishi.server.entity.UserPreference;
 import com.zixishi.server.service.*;
 import com.zixishi.server.vo.RecommendSeatVO;
 import jakarta.annotation.Resource;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -41,9 +42,9 @@ public class RecommendController {
     // 获取推荐座位（使用混合推荐算法）
     @GetMapping("/seats")
     public R<List<RecommendSeatVO>> getRecommendSeats(@RequestParam Long studentId, 
-                                                      @RequestParam LocalDate date, 
-                                                      @RequestParam LocalTime startTime, 
-                                                      @RequestParam LocalTime endTime) {
+                                                      @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate date, 
+                                                      @RequestParam @DateTimeFormat(pattern = "HH:mm") LocalTime startTime, 
+                                                      @RequestParam @DateTimeFormat(pattern = "HH:mm") LocalTime endTime) {
         List<RecommendSeatVO> recommendSeats = recommendService.recommendSeats(studentId, date, startTime, endTime);
         return R.ok(recommendSeats);
     }
@@ -76,8 +77,8 @@ public class RecommendController {
     public R<Map<String, Object>> analyzeStudyPattern(
             @PathVariable Long studentId,
             @RequestParam String patternType,
-            @RequestParam LocalDate startDate,
-            @RequestParam LocalDate endDate) {
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate) {
         var pattern = studyPatternService.analyzeStudyPattern(studentId, patternType, startDate, endDate);
         Map<String, Object> result = new HashMap<>();
         result.put("pattern", pattern);
@@ -97,8 +98,8 @@ public class RecommendController {
     public R<Map<String, Object>> analyzePeakAndValley(
             @PathVariable Long studentId,
             @RequestParam String period,
-            @RequestParam LocalDate startDate,
-            @RequestParam LocalDate endDate) {
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate) {
         var analysis = studyPeakAnalysisService.analyzePeakAndValley(studentId, period, startDate, endDate);
         Map<String, Object> result = new HashMap<>();
         result.put("analysis", analysis);
@@ -157,7 +158,7 @@ public class RecommendController {
     @PostMapping("/seat-demand/forecast/{seatId}")
     public R<com.zixishi.server.entity.SeatDemandForecast> forecastSeatDemand(
             @PathVariable Long seatId,
-            @RequestParam LocalDate date) {
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate date) {
         var forecast = seatDemandForecastService.forecastSeatDemand(seatId, date);
         return R.ok(forecast);
     }
@@ -166,7 +167,7 @@ public class RecommendController {
     @PostMapping("/room-demand/forecast/{roomId}")
     public R<List<com.zixishi.server.entity.SeatDemandForecast>> forecastRoomDemand(
             @PathVariable Long roomId,
-            @RequestParam LocalDate date) {
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate date) {
         var forecasts = seatDemandForecastService.forecastRoomDemand(roomId, date);
         return R.ok(forecasts);
     }
@@ -175,8 +176,8 @@ public class RecommendController {
     @GetMapping("/seat-usage/history/{seatId}")
     public R<List<com.zixishi.server.entity.SeatUsageStatistics>> getSeatUsageHistory(
             @PathVariable Long seatId,
-            @RequestParam LocalDate startDate,
-            @RequestParam LocalDate endDate) {
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate) {
         var stats = seatUsageStatisticsService.getSeatHistoryStatistics(seatId, startDate, endDate);
         return R.ok(stats);
     }
@@ -191,7 +192,7 @@ public class RecommendController {
     // 获取高需求预测
     @GetMapping("/high-demand")
     public R<List<com.zixishi.server.entity.SeatDemandForecast>> getHighDemandForecasts(
-            @RequestParam LocalDate date,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate date,
             @RequestParam(defaultValue = "10") Integer limit) {
         var forecasts = seatDemandForecastService.getHighDemandForecasts(date, limit);
         return R.ok(forecasts);
@@ -201,7 +202,7 @@ public class RecommendController {
     @PostMapping("/allocation-strategy/apply/{roomId}")
     public R<Map<String, Object>> applyAllocationStrategy(
             @PathVariable Long roomId,
-            @RequestParam LocalDate date,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate date,
             @RequestParam Integer hour) {
         var result = seatAllocationStrategyService.applyAllocationStrategy(roomId, date, hour);
         return R.ok(result);

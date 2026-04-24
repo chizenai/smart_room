@@ -67,6 +67,22 @@
               <el-icon><TrendCharts /></el-icon>
               <span>积分排行榜</span>
             </el-menu-item>
+            <el-menu-item index="/student/tasks">
+              <el-icon><List /></el-icon>
+              <span>积分任务</span>
+            </el-menu-item>
+            <el-menu-item index="/student/achievements">
+              <el-icon><Trophy /></el-icon>
+              <span>成就展示</span>
+            </el-menu-item>
+            <el-menu-item index="/student/lottery">
+              <el-icon><Gift /></el-icon>
+              <span>积分抽奖</span>
+            </el-menu-item>
+            <el-menu-item index="/student/chat">
+              <el-icon><ChatLineSquare /></el-icon>
+              <span>消息聊天</span>
+            </el-menu-item>
             <el-menu-item index="/student/messages">
               <el-icon><Bell /></el-icon>
               <span>消息中心</span>
@@ -134,7 +150,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { OfficeBuilding, Star, Document, Bell, TrendCharts, Trophy, Check, Coin, Present, Shop, Flag, User, Share, ChatDotRound } from '@element-plus/icons-vue';
+import { OfficeBuilding, Star, Document, Bell, TrendCharts, Trophy, Check, Coin, Present, Shop, Flag, User, Share, ChatDotRound, ChatLineSquare, List, Gift } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { useUserStore } from '@/store/user';

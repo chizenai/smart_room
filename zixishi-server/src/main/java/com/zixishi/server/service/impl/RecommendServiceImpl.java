@@ -612,8 +612,13 @@ public class RecommendServiceImpl implements RecommendService {
                 .list();
         
         for (Reservation reservation : reservations) {
-            if (reservation.getStartTime().isBefore(endTime) && reservation.getEndTime().isAfter(startTime)) {
-                return false;
+            LocalTime resStartTime = reservation.getStartTime();
+            LocalTime resEndTime = reservation.getEndTime();
+            
+            if (resStartTime != null && resEndTime != null) {
+                if (resStartTime.isBefore(endTime) && resEndTime.isAfter(startTime)) {
+                    return false;
+                }
             }
         }
         
